@@ -1142,7 +1142,7 @@ window.WS_WEB = (() => {
   /* ---------- 파일 저장 (브라우저 다운로드) ---------- */
   const downloads = {
     async save({filename, data}) {
-      const blob = data instanceof Blob ? data : new Blob([data], {type: /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : 'text/plain;charset=utf-8'});
+      const blob = data instanceof Blob ? data : new Blob([data], {type: /\.json$/.test(filename) ? 'application/json' : /\.csv$/.test(filename) ? 'text/csv' : /\.html?$/.test(filename) ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -3252,6 +3252,52 @@ const OrderView = (() => {
     return `<table class="pt"><colgroup><col class="c-sku"><col><col class="c-u">${'<col class="c-d">'.repeat(6)}</colgroup>${thead}<tbody>${body}</tbody></table>
       <div class="last">${beanTable(c, 'pb')}${memo}</div>`;
   }
+  /* 인쇄 전용 페이지(새 창·파일용): 인쇄 스타일만 뽑아 한 파일로 */
+  function printCss() {
+    const out = [];
+    for (const sh of document.styleSheets) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (const r of rules) {
+        if (!(r.media && /print/.test(r.media.mediaText)) || !r.cssRules) continue;
+        for (const x of r.cssRules) {
+          if (x.type === 6) out.push(x.cssText);   /* @page */
+          else if (x.selectorText && x.selectorText.includes('#od-print') && !x.selectorText.includes('od-printing')) out.push(x.cssText);
+        }
+      }
+    }
+    return out.join('\n');
+  }
+  function printPage(c) {
+    const fn = `발주차트 ${c.name || ''} ${key(wk)}`.trim();
+    return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fn)}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>*{box-sizing:border-box;min-width:0}html,body{margin:0;background:#fff;color:#111;color-scheme:light}body{font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}#od-print{display:block}
+.pbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;background:#f4f2ec;border-bottom:1px solid #ddd;font:15px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+.pbar button{min-height:42px;padding:0 22px;border-radius:999px;border:0;background:#00754a;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@media screen{#od-print{max-width:196mm;margin:6mm auto;padding:0 3mm}}
+@media print{.pbar{display:none}}
+${printCss()}</style></head><body>
+<div class="pbar"><button type="button" onclick="print()">인쇄</button><span>인쇄 창이 안 뜨면 공유 버튼 › 프린트를 눌러 주세요. '배경 그래픽'을 켜야 색이 나와요.</span></div>
+<div id="od-print" class="${big ? 'big' : ''}">${printDoc(c)}</div>
+<script>addEventListener('load',function(){setTimeout(function(){try{print()}catch(e){}},500)})<\/script></body></html>`;
+  }
+  function openPrintWindow(c) {
+    const html = printPage(c);
+    try {
+      const w = window.open('', '_blank');
+      if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); return true; }
+    } catch (e) { /* 아래로 */ }
+    try { const u = URL.createObjectURL(new Blob([html], {type: 'text/html'})); const w = window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); if (w) return true; } catch (e) { /* 실패 */ }
+    return false;
+  }
+  function printFallback(c) {
+    UI.dialog({title: '인쇄 창이 열리지 않았어요', body: `<p style="margin:0 0 8px">이 화면에서는 브라우저가 인쇄 창을 막았어요. 아래 방법 중 하나로 인쇄해 주세요.</p>
+      <ul style="margin:0;padding-left:18px;display:grid;gap:4px"><li><b>새 창에서 인쇄</b> — 인쇄용 화면이 새 창으로 열리고 인쇄 창이 떠요.</li><li><b>인쇄용 파일 저장</b> — 파일을 열면 같은 화면이 나와요.</li></ul>`,
+      buttons: [{label: '닫기'}, {label: '인쇄용 파일 저장', onClick: () => { UI.saveFile(`발주차트_${(c.name || '').replace(/[^\w가-힣 .-]/g, '')}_${key(wk)}.html`, printPage(c)); }},
+        {label: '새 창에서 인쇄', pri: true, onClick: () => { if (!openPrintWindow(c)) { UI.toast('새 창이 막혔어요. 인쇄용 파일 저장을 써 주세요'); return false; } }}]});
+  }
+  /* 버튼을 누른 그 순간에 바로 인쇄 창을 부름 (Safari는 지연되면 막음).
+     1.2초 안에 인쇄가 시작되지 않으면(막힌 화면) 새 창·파일 방법을 보여 줌 */
   function doPrint() {
     const c = C(); if (!c) return;
     let el = document.getElementById('od-print');
@@ -3259,9 +3305,12 @@ const OrderView = (() => {
     el.className = big ? 'big' : '';
     el.innerHTML = printDoc(c);
     document.documentElement.classList.add('od-printing');
+    let started = false;
+    const onStart = () => { started = true; };
     const done = () => { document.documentElement.classList.remove('od-printing'); removeEventListener('afterprint', done); };
-    addEventListener('afterprint', done);
-    setTimeout(() => { try { window.print(); } catch (e) { UI.toast('이 화면에서는 인쇄 창을 열 수 없어요'); done(); } }, 60);
+    addEventListener('beforeprint', onStart); addEventListener('afterprint', done);
+    try { window.print(); } catch (e) { /* 아래에서 처리 */ }
+    setTimeout(() => { removeEventListener('beforeprint', onStart); if (!started) { done(); printFallback(c); } }, 1200);
   }
   function printDlg() {
     const ds = dayList(), has = OrderLog.has(ds.map(x => key(x.d)));
@@ -3269,7 +3318,7 @@ const OrderView = (() => {
       <div class="od-sz" role="radiogroup" aria-label="글씨 크기"><label><input type="radio" name="odsz" value="n" ${big ? '' : 'checked'}> 기본 <small>원래 차트처럼 4쪽</small></label><label><input type="radio" name="odsz" value="b" ${big ? 'checked' : ''}> 크게 <small>칸이 넓어 쓰기 편함 · 5쪽</small></label></div>
       ${has ? '<label class="od-vals"><input type="checkbox" id="od-vals" checked> 화면에서 적은 재고·발주 숫자도 함께 인쇄</label>' : ''}
       <p class="hint" style="margin:8px 0 0">인쇄 창에서 '배경 그래픽'이 꺼져 있으면 색 표시가 안 나와요. 켜고 인쇄해 주세요.</p>`,
-      buttons: [{label: '취소'}, {label: '인쇄', pri: true, onClick: r => { big = r.querySelector('input[name=odsz]:checked').value === 'b'; const cb = r.querySelector('#od-vals'); withVals = !!(cb && cb.checked); try { localStorage.setItem('ws:order:big', big ? '1' : '0'); } catch (e) { /* 무시 */ } setTimeout(doPrint, 50); }}]});
+      buttons: [{label: '취소'}, {label: '인쇄', pri: true, onClick: r => { big = r.querySelector('input[name=odsz]:checked').value === 'b'; const cb = r.querySelector('#od-vals'); withVals = !!(cb && cb.checked); try { localStorage.setItem('ws:order:big', big ? '1' : '0'); } catch (e) { /* 무시 */ } $('#dlg').innerHTML = ''; doPrint(); }}]});
   }
 
   function render() {
