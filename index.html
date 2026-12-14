@@ -932,6 +932,31 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .oe-br{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .oe-bp{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.oe-bp label{width:170px}.oe-bp .oe-mv{margin-left:auto}
 .oe-pt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+/* 바로 입력 */
+.od-days.pick button{display:grid;justify-items:center;min-width:62px;padding:5px 10px;border-radius:12px;background:var(--tile);line-height:1.25;border:2px solid transparent;color:var(--ink);font:inherit;cursor:pointer}
+.od-days.pick button.sel{border-color:var(--btn);background:var(--panel);box-shadow:0 2px 8px rgba(0,98,65,.15)}
+.od-days.pick button.cur b,.od-days.pick button.cur small{color:var(--green)}
+.od-in{display:grid;gap:10px}
+.od-in .ch{flex-wrap:wrap}.oi-acts{margin-left:auto;display:flex;gap:6px}
+.oi-f{display:flex;gap:6px;flex-wrap:wrap}.oi-f .tb.cur{background:var(--btn);border-color:var(--btn);color:#fff}
+.oi-hd,.oi-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 84px 84px;gap:8px;align-items:center}
+.oi-hd{font-size:12px;font-weight:700;color:var(--mute);padding:0 4px}.oi-hd span:not(:first-child){text-align:center}
+.oi-list{display:grid}
+.oi-sec{position:sticky;top:0;z-index:1;margin-top:8px;padding:6px 10px;border-radius:8px;background:light-dark(#f8d667,#5a4a17);color:light-dark(#3b2f05,#ffe9a6);font-weight:800;font-size:13.5px;text-align:center}
+.oi-row{padding:6px 4px 6px 10px;border-bottom:1px solid var(--line)}
+.oi-row.t-y{box-shadow:inset 4px 0 0 #f2cf2a}.oi-row.t-b{box-shadow:inset 4px 0 0 #5cc3ec}
+.oi-nm{display:grid;min-width:0}.oi-nm b{font-size:14.5px;font-weight:700;line-height:1.3}.oi-nm small{font-size:12px;color:var(--mute)}
+.oi-u{text-align:center;color:var(--mute);font-size:13px}
+.oi-n{height:42px;width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:17px;font-weight:700;text-align:center;padding:0 4px}
+.oi-n::placeholder{font-size:12.5px;font-weight:500;color:var(--mute);opacity:.7}
+.oi-n:focus{outline:2px solid var(--btn);outline-offset:0;border-color:var(--btn)}
+.oi-n.ord{background:light-dark(#f2f0eb,rgba(255,255,255,.04))}
+.oi-n.ord.has{background:var(--mint);color:var(--green);border-color:light-dark(#9fd3bd,#2f6b55)}
+.oi-empty{padding:24px 0;text-align:center}
+.odt td.ord.has{color:var(--green);font-weight:800}
+.odt td.dc{font-weight:700}
+.oi-sum{width:100%;border-collapse:collapse;font-size:14px}.oi-sum th{text-align:left;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding:4px}.oi-sum td{padding:5px 4px;border-bottom:1px solid var(--line)}.oi-sum td:last-child,.oi-sum th:last-child{text-align:right}
+.od-vals{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px}
 .od-sz{display:grid;gap:6px}.od-sz label{display:flex;align-items:center;gap:8px;font-size:15px}.od-sz small{color:var(--mute);font-size:12.5px}
 
 @media (max-width:900px){
@@ -944,8 +969,12 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  .oe-pt{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:700px){
+ .oi-hd,.oi-row{grid-template-columns:minmax(0,1fr) 30px 64px 64px;gap:6px}
+ .oi-acts{margin-left:0;width:100%}
+ .od-days.pick button{min-width:54px;padding:5px 8px}
  .od-days span{min-width:54px;padding:5px 8px}
- .od-q{flex:1}.od-q input{width:100%}
+ .od-q{flex:1 1 100%}.od-q input{width:100%}
+ .od-acts .ibtn{flex:1;padding:0 10px}
  .od-lg{margin-left:0}
  .od-src{display:none}
  .od-scroll{max-height:none;border:0;border-radius:0;overflow:visible}
@@ -983,6 +1012,7 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  #od-print .h2 th{height:5mm;font-size:7.8pt;font-weight:700;color:#333;background:#f3f3f3;border-bottom:.5mm solid #1d1d1d;text-align:center}
  #od-print .h2 th.o{background:#dedede}
  #od-print .pt td.o{background:#ebebeb}
+ #od-print .pt td.v{text-align:center;font-weight:700;font-size:8.6pt;font-variant-numeric:tabular-nums}
  #od-print .pt .h1 th:nth-child(n+2),#od-print .pt .h2 th:nth-child(4),#od-print .pt .h2 th:nth-child(6),#od-print .pt .h2 th:nth-child(8),
  #od-print .pt tbody td:nth-child(4),#od-print .pt tbody td:nth-child(6),#od-print .pt tbody td:nth-child(8){border-left:.5mm solid #1d1d1d}
  #od-print .pt tbody tr.sec td{border-left:.2mm solid #9b9b9b}
@@ -1330,6 +1360,14 @@ const Data = (() => {
       (watchers[col] = watchers[col] || new Set()).add(cb);
       setTimeout(() => cb(lsAll(col), false), 0);
       return () => watchers[col].delete(cb);
+    },
+    /* 날짜 칸(field)이 a~b 사이인 문서만 지켜보기 — 몇 년 치가 쌓여도 필요한 범위만 읽음 */
+    watchRange(col, field, a, b, cb, err) {
+      if (db) return db.collection(col).where(field, '>=', a).where(field, '<=', b).onSnapshot(s => cb(s.docs.map(d => [d.id, d.data()]), s.metadata.fromCache), err);
+      (watchers[col] = watchers[col] || new Set());
+      const f = (pairs, fc) => cb(pairs.filter(([, d]) => d && d[field] >= a && d[field] <= b), fc);
+      watchers[col].add(f); setTimeout(() => f(lsAll(col), false), 0);
+      return () => watchers[col].delete(f);
     },
     async getAll(col) {
       if (db) { const s = await db.collection(col).get(); return s.docs.map(d => [d.id, d.data()]); }
@@ -2958,7 +2996,7 @@ const OrderChart = (() => {
     if (pending) return;
     const next = m.chart || null;
     if (!first && JSON.stringify(next) === JSON.stringify(chart)) return;
-    chart = next; emit();
+    chart = next ? JSON.parse(JSON.stringify(next)) : null; emit();   /* 저장소가 준 객체는 얼려 있을 수 있어 복사해서 씀 */
   }, () => { loaded = true; emit(); }));
   const flush = async () => {
     clearTimeout(tmr); tmr = null; if (!pending || !chart) return;
@@ -2977,8 +3015,58 @@ const OrderChart = (() => {
   };
 })();
 
+/* 날짜별 재고·발주 입력: orderLog/<YYYY-MM-DD> {date, items:{품목 id:{s:재고, o:발주}}, updated}
+   - 화면에서 바로 적을 때만 생김 (손으로 적으면 아무것도 저장되지 않음)
+   - 보고 있는 주(월~금)만 불러옴 */
+const OrderLog = (() => {
+  let days = {}, range = '', unsub = null;
+  const tmr = {}, pending = {}, ver = {}, subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  function watchWeek(mon) {
+    const a = key(mon), b = key(add(mon, 4)), r = a + '~' + b;
+    if (r === range) return; range = r;
+    if (unsub) { try { unsub(); } catch (e) { /* 무시 */ } unsub = null; }
+    for (const k of Object.keys(days)) if (!pending[k]) delete days[k];
+    Data.ready.then(() => {
+      if (range !== r) return;
+      unsub = Data.watchRange('orderLog', 'date', a, b, pairs => {
+        let ch = false; const seen = new Set();
+        for (const [id, d] of pairs) { seen.add(id); if (pending[id]) continue; if (JSON.stringify(days[id]) !== JSON.stringify(d)) { days[id] = JSON.parse(JSON.stringify(d)); ch = true; } }
+        for (const k of Object.keys(days)) if (k >= a && k <= b && !seen.has(k) && !pending[k]) { delete days[k]; ch = true; }
+        if (ch) emit();
+      }, () => {});
+    });
+  }
+  const flush = async k => {
+    clearTimeout(tmr[k]); delete tmr[k]; if (!pending[k]) return;
+    const v = ver[k], d = days[k];
+    try {
+      if (d && Object.keys(d.items || {}).length) await Data.set('orderLog', k, Object.assign({}, d, {updated: Date.now()}));
+      else await Data.del('orderLog', k);
+      if (v === ver[k]) delete pending[k];
+    } catch (e) { delete pending[k]; UI.toast('입력한 숫자를 저장하지 못했어요. 연결을 확인해 주세요'); }
+  };
+  const touch = k => { pending[k] = true; ver[k] = (ver[k] || 0) + 1; clearTimeout(tmr[k]); tmr[k] = setTimeout(() => flush(k), 700); };
+  addEventListener('pagehide', () => Object.keys(tmr).forEach(flush));
+  return {
+    watchWeek, subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    cell: (k, id) => (days[k] && days[k].items && days[k].items[id]) || {},
+    items: k => (days[k] && days[k].items) || {},
+    has(ks) { return ks.some(k => days[k] && Object.keys(days[k].items || {}).length); },
+    set(k, id, f, v) {
+      const o = days[k] || {}, d = days[k] = {date: k, items: Object.assign({}, o.items)};
+      const c = d.items[id] = Object.assign({}, d.items[id]);
+      if (v === '') delete c[f]; else c[f] = v;
+      if (!c.s && !c.o) delete d.items[id];
+      touch(k);
+    },
+    clear(k) { days[k] = {date: k, items: {}}; touch(k); emit(); },
+    restore(k, items) { days[k] = {date: k, items: Object.assign({}, items)}; touch(k); emit(); }
+  };
+})();
+
 const OrderView = (() => {
-  let active = false, editing = false, q = '', wk = null, big = false, lastDel = null;
+  let active = false, editing = false, inputting = false, inDay = null, inFilter = 'all', q = '', wk = null, big = false, withVals = true, lastDel = null;
   try { big = localStorage.getItem('ws:order:big') === '1'; } catch (e) { /* 없음 */ }
   const C = () => OrderChart.get();
   const DAYS = [[0, '월'], [2, '수'], [4, '금']];
@@ -2990,6 +3078,9 @@ const OrderView = (() => {
   const hit = i => !q || [i.name, i.sku].some(x => String(x || '').toLowerCase().includes(q));
   const TAGS = [['', '없음'], ['y', '노랑'], ['b', '하늘']];
   const legend = c => Object.assign({y: '프로모션', b: '리저브'}, c.legend || {});
+  /* 입력할 날: 보고 있는 주의 월·수·금 중 오늘, 없으면 오늘 전 가장 가까운 날, 그것도 없으면 월요일 */
+  const defInDay = () => { const ks = dayList().map(x => key(x.d)), t = key(TODAY); return ks.includes(t) ? t : ks.filter(k => k < t).pop() || ks[0]; };
+  const setWeek = m => { wk = m; OrderLog.watchWeek(wk); inDay = defInDay(); };
   /* 원두표 글: 'SKU…' 줄은 작게, '- …'·'재고 소진 시'는 보조 글씨 */
   const cellLines = t => String(t || '').split('\n').filter(x => x.trim()).map(x => {
     const s = x.trim();
@@ -3025,12 +3116,14 @@ const OrderView = (() => {
     return `<section class="od-bar card">
       <div class="od-wk">
         <button type="button" class="ib" data-oa="prev" aria-label="이전 주">‹</button>
-        <div class="od-days">${ds.map(x => `<span class="${key(x.d) === todayK ? 'cur' : ''}${x.h ? ' hol' : ''}"><small>${x.w}</small><b class="num">${x.d.getMonth() + 1}/${x.d.getDate()}</b>${x.h ? `<i>${esc(x.h)}</i>` : ''}</span>`).join('')}</div>
+        <div class="od-days${inputting ? ' pick' : ''}" ${inputting ? 'role="radiogroup" aria-label="입력할 날"' : ''}>${ds.map(x => { const k = key(x.d), cls = `${k === todayK ? 'cur' : ''}${x.h ? ' hol' : ''}${inputting && k === inDay ? ' sel' : ''}`, inner = `<small>${x.w}</small><b class="num">${x.d.getMonth() + 1}/${x.d.getDate()}</b>${x.h ? `<i>${esc(x.h)}</i>` : ''}`;
+          return inputting ? `<button type="button" class="${cls}" data-oa="day" data-k="${k}" role="radio" aria-checked="${k === inDay}">${inner}</button>` : `<span class="${cls}">${inner}</span>`; }).join('')}</div>
         <button type="button" class="ib" data-oa="next" aria-label="다음 주">›</button>
         ${key(wk) !== key(defWeek()) ? '<button type="button" class="tb" data-oa="reset">이번 차례</button>' : ''}
       </div>
       <div class="od-acts">
         <label class="od-q"><span class="sr">품목 찾기</span><input type="search" id="od-q" placeholder="품목·SKU 찾기" value="${esc(q)}" ${editing ? 'disabled' : ''}></label>
+        <button type="button" class="ibtn" data-oa="input" aria-pressed="${inputting}">${inputting ? '입력 끝내기' : '바로 입력'}</button>
         <button type="button" class="ibtn" data-oa="edit" aria-pressed="${editing}">${editing ? '편집 끝내기' : '품목 편집'}</button>
         <button type="button" class="ibtn pri" data-oa="print">인쇄</button>
       </div>
@@ -3047,7 +3140,7 @@ const OrderView = (() => {
       const its = secItems(c, s.id).filter(hit); n += its.length;
       if (!its.length && q) return '';
       return `<tr class="sec"><th colspan="9">${esc(s.name)}<small>${secItems(c, s.id).length}</small></th></tr>` +
-        its.map(i => `<tr class="${i.tag ? 't-' + i.tag : ''}"><td class="sku num">${esc(i.sku)}</td><td class="onm">${esc(i.name)}${i.tag ? `<em class="tg">${esc(lg[i.tag])}</em>` : ''}<small class="msku num">${esc(i.sku)}</small></td><td class="u num">${esc(i.unit)}</td>${ds.map(() => '<td class="dc st"></td><td class="dc ord"></td>').join('')}</tr>`).join('');
+        its.map(i => `<tr class="${i.tag ? 't-' + i.tag : ''}"><td class="sku num">${esc(i.sku)}</td><td class="onm">${esc(i.name)}${i.tag ? `<em class="tg">${esc(lg[i.tag])}</em>` : ''}<small class="msku num">${esc(i.sku)}</small></td><td class="u num">${esc(i.unit)}</td>${ds.map(x => { const v = OrderLog.cell(key(x.d), i.id); return `<td class="dc st num">${esc(v.s || '')}</td><td class="dc ord num${v.o ? ' has' : ''}">${esc(v.o || '')}</td>`; }).join('')}</tr>`).join('');
     }).join('');
     return `<section class="card od-tbl">
       <div class="ch"><h2>${esc(c.name || '발주차트')}</h2><span class="badge">${c.items.length}개</span>${q ? `<span class="note">찾은 품목 ${n}개</span>` : ''}<span class="note od-src">${esc(c.source || '')}</span></div>
@@ -3057,7 +3150,7 @@ const OrderView = (() => {
         <tr>${ds.map(() => '<th class="dc">재고</th><th class="dc ord">발주</th>').join('')}</tr></thead>
         <tbody>${body || '<tr><td colspan="9" class="empty">찾는 품목이 없어요</td></tr>'}</tbody>
       </table></div>
-      <p class="note od-hint">휴대폰에서는 품목 목록만 보여요. 재고·발주 칸은 인쇄하면 나와요.</p>
+      <p class="note od-hint">휴대폰에서는 품목 목록만 보여요. 재고·발주는 '바로 입력'에서 적거나, 인쇄해서 손으로 적어요.</p>
     </section>
     ${c.beans && c.beans.rows && c.beans.rows.length ? `<section class="card od-beans"><div class="ch"><h2>원두 운영</h2><span class="note">인쇄하면 마지막 쪽에 들어가요</span></div>${beanTable(c, 'btw')}</section>` : ''}`;
   }
@@ -3102,6 +3195,49 @@ const OrderView = (() => {
     </section>`;
   }
 
+  /* ---------- 바로 입력 ---------- */
+  function counts(c) { const it = OrderLog.items(inDay); let s = 0, o = 0; for (const i of c.items) { const v = it[i.id]; if (v && v.s) s++; if (v && v.o) o++; } return {s, o}; }
+  const cntText = c => { const n = counts(c); return `재고 ${n.s}개 · 발주 ${n.o}개 적음`; };
+  function inputView(c) {
+    const d = parseKey(inDay), lg = legend(c), it = OrderLog.items(inDay);
+    const keep = i => hit(i) && (inFilter === 'all' || (inFilter === 'done' ? it[i.id] && (it[i.id].s || it[i.id].o) : inFilter === 'ord' ? it[i.id] && it[i.id].o : !(it[i.id] && it[i.id].s)));
+    let n = 0;
+    const body = c.sections.map(s => {
+      const its = secItems(c, s.id).filter(keep); n += its.length; if (!its.length) return '';
+      return `<div class="oi-sec">${esc(s.name)}</div>` + its.map(i => { const v = it[i.id] || {}; return `<div class="oi-row${i.tag ? ' t-' + i.tag : ''}" data-iid="${i.id}">
+        <div class="oi-nm"><b>${esc(i.name)}</b><small class="num">${esc(i.sku)}${i.tag ? ` · ${esc(lg[i.tag])}` : ''}</small></div>
+        <span class="oi-u num" title="단위">${esc(i.unit)}</span>
+        <input class="oi-n num" data-ii="s" value="${esc(v.s || '')}" inputmode="decimal" maxlength="6" aria-label="${esc(i.name)} 재고" placeholder="재고" autocomplete="off">
+        <input class="oi-n num ord${v.o ? ' has' : ''}" data-ii="o" value="${esc(v.o || '')}" inputmode="decimal" maxlength="6" aria-label="${esc(i.name)} 발주" placeholder="발주" autocomplete="off"></div>`; }).join('');
+    }).join('');
+    const F = [['all', '전체'], ['todo', '재고 안 적은 것'], ['done', '적은 것'], ['ord', '발주만']];
+    return `<section class="card od-in">
+      <div class="ch"><h2>${d.getMonth() + 1}/${d.getDate()} (${WD[d.getDay()]}) 바로 입력</h2><span class="note" id="oi-cnt">${cntText(c)}</span>
+        <span class="oi-acts"><button type="button" class="tb" data-oa="sum">발주 요약</button><button type="button" class="tb" data-oa="clr">이 날 지우기</button></span></div>
+      <p class="note">적으면 바로 저장돼요. 맥·휴대폰 어디서 적어도 같이 보이고, 인쇄할 때 숫자를 함께 넣을 수 있어요.</p>
+      <div class="oi-f" role="group" aria-label="보기">${F.map(([k, t]) => `<button type="button" class="tb${inFilter === k ? ' cur' : ''}" data-oa="inf" data-f="${k}" aria-pressed="${inFilter === k}">${t}</button>`).join('')}</div>
+      <div class="oi-hd" aria-hidden="true"><span>품목</span><span>단위</span><span>재고</span><span>발주</span></div>
+      <div class="oi-list">${body || `<p class="note oi-empty">${q || inFilter !== 'all' ? '해당하는 품목이 없어요' : '품목이 없어요'}</p>`}</div>
+    </section>`;
+  }
+  function sumDlg() {
+    const c = C(); if (!c) return;
+    const it = OrderLog.items(inDay), d = parseKey(inDay);
+    const rows = c.items.filter(i => it[i.id] && it[i.id].o);
+    const title = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) 발주`;
+    const text = [title, ...rows.map(i => `${i.name} ${it[i.id].o}`)].join('\n');
+    UI.dialog({title: '발주 요약', body: rows.length
+      ? `<p style="margin:0 0 8px">${esc(title)} · ${rows.length}개 품목</p><table class="oi-sum"><thead><tr><th>SKU</th><th>품목</th><th>발주</th></tr></thead><tbody>${rows.map(i => `<tr><td class="num">${esc(i.sku)}</td><td>${esc(i.name)}</td><td class="num"><b>${esc(it[i.id].o)}</b></td></tr>`).join('')}</tbody></table>`
+      : '<p style="margin:0">이 날 발주 칸에 적은 품목이 없어요.</p>',
+      buttons: rows.length ? [{label: '닫기'}, {label: '글로 복사', pri: true, onClick: () => UI.copyText(text, '발주 요약을 복사했어요')}] : [{label: '닫기', pri: true}]});
+  }
+  function clearDay() {
+    const k = inDay, before = Object.assign({}, OrderLog.items(k)); if (!Object.keys(before).length) { UI.toast('이 날 적은 숫자가 없어요'); return; }
+    const d = parseKey(k);
+    UI.confirm(`${d.getMonth() + 1}/${d.getDate()}에 적은 재고·발주 숫자를 모두 지울까요?`, () => { OrderLog.clear(k); UI.toast('지웠어요', () => OrderLog.restore(k, before)); }, '지우기');
+  }
+  OrderLog.subscribe(() => { if (active && !typing()) render(); });
+
   /* ---------- 인쇄 ---------- */
   function printDoc(c) {
     const ds = dayList(), st = store(), lg = legend(c);
@@ -3110,7 +3246,7 @@ const OrderView = (() => {
     let k = 0;
     const body = c.sections.map(s => {
       const its = secItems(c, s.id); if (!its.length) return '';
-      return `<tr class="sec"><td colspan="9">${esc(s.name)}</td></tr>` + its.map(i => { k++; return `<tr class="${i.tag ? 't-' + i.tag : ''}${k % 5 === 0 ? ' r5' : ''}"><td class="sku">${esc(i.sku)}</td><td class="onm">${esc(i.name)}</td><td class="u">${esc(i.unit)}</td>${ds.map(() => '<td></td><td class="o"></td>').join('')}</tr>`; }).join('');
+      return `<tr class="sec"><td colspan="9">${esc(s.name)}</td></tr>` + its.map(i => { k++; return `<tr class="${i.tag ? 't-' + i.tag : ''}${k % 5 === 0 ? ' r5' : ''}"><td class="sku">${esc(i.sku)}</td><td class="onm">${esc(i.name)}</td><td class="u">${esc(i.unit)}</td>${ds.map(x => { const v = withVals ? OrderLog.cell(key(x.d), i.id) : {}; return `<td class="v">${esc(v.s || '')}</td><td class="o v">${esc(v.o || '')}</td>`; }).join('')}</tr>`; }).join('');
     }).join('');
     const memo = `<div class="memo">${ds.map(x => `<div class="mb"><div class="ml"><b>${x.w}</b><span>${x.d.getMonth() + 1}/${x.d.getDate()}</span></div><div class="mw"></div></div>`).join('')}</div>`;
     return `<table class="pt"><colgroup><col class="c-sku"><col><col class="c-u">${'<col class="c-d">'.repeat(6)}</colgroup>${thead}<tbody>${body}</tbody></table>
@@ -3128,11 +3264,12 @@ const OrderView = (() => {
     setTimeout(() => { try { window.print(); } catch (e) { UI.toast('이 화면에서는 인쇄 창을 열 수 없어요'); done(); } }, 60);
   }
   function printDlg() {
-    const ds = dayList();
+    const ds = dayList(), has = OrderLog.has(ds.map(x => key(x.d)));
     UI.dialog({title: '발주차트 인쇄', body: `<p style="margin:0 0 8px">${ds.map(x => `${x.w} ${x.d.getMonth() + 1}/${x.d.getDate()}`).join(' · ')} 날짜로 인쇄해요. A4 세로예요.</p>
       <div class="od-sz" role="radiogroup" aria-label="글씨 크기"><label><input type="radio" name="odsz" value="n" ${big ? '' : 'checked'}> 기본 <small>원래 차트처럼 4쪽</small></label><label><input type="radio" name="odsz" value="b" ${big ? 'checked' : ''}> 크게 <small>칸이 넓어 쓰기 편함 · 5쪽</small></label></div>
+      ${has ? '<label class="od-vals"><input type="checkbox" id="od-vals" checked> 화면에서 적은 재고·발주 숫자도 함께 인쇄</label>' : ''}
       <p class="hint" style="margin:8px 0 0">인쇄 창에서 '배경 그래픽'이 꺼져 있으면 색 표시가 안 나와요. 켜고 인쇄해 주세요.</p>`,
-      buttons: [{label: '취소'}, {label: '인쇄', pri: true, onClick: r => { big = r.querySelector('input[name=odsz]:checked').value === 'b'; try { localStorage.setItem('ws:order:big', big ? '1' : '0'); } catch (e) { /* 무시 */ } setTimeout(doPrint, 50); }}]});
+      buttons: [{label: '취소'}, {label: '인쇄', pri: true, onClick: r => { big = r.querySelector('input[name=odsz]:checked').value === 'b'; const cb = r.querySelector('#od-vals'); withVals = !!(cb && cb.checked); try { localStorage.setItem('ws:order:big', big ? '1' : '0'); } catch (e) { /* 무시 */ } setTimeout(doPrint, 50); }}]});
   }
 
   function render() {
@@ -3149,7 +3286,7 @@ const OrderView = (() => {
     }
     sub.textContent = `${c.name || ''} · 품목 ${c.items.length}개`;
     const keep = document.activeElement && document.activeElement.id === 'od-q' ? document.activeElement.selectionStart : null;
-    app.innerHTML = head(c) + (editing ? editor(c) : table(c));
+    app.innerHTML = head(c) + (editing ? editor(c) : inputting ? inputView(c) : table(c));
     if (keep !== null) { const i = $('#od-q'); i.focus(); try { i.setSelectionRange(keep, keep); } catch (e) { /* 무시 */ } }
   }
   /* 편집 중 입력 칸에 커서가 있으면 다시 그리지 않음 (글자 입력이 끊기지 않게) */
@@ -3165,10 +3302,15 @@ const OrderView = (() => {
     const b = e.target.closest('#view-order [data-oa], #view-order [data-oe]'); if (!b || b.disabled) return;
     const a = b.dataset.oa || b.dataset.oe, c = C();
     switch (a) {
-      case 'prev': wk = add(wk, -7); render(); return;
-      case 'next': wk = add(wk, 7); render(); return;
-      case 'reset': wk = defWeek(); render(); return;
-      case 'edit': editing = !editing; if (!editing) OrderChart.flush(); render(); return;
+      case 'prev': setWeek(add(wk, -7)); render(); return;
+      case 'next': setWeek(add(wk, 7)); render(); return;
+      case 'reset': setWeek(defWeek()); render(); return;
+      case 'edit': editing = !editing; if (editing) inputting = false; else OrderChart.flush(); render(); return;
+      case 'input': inputting = !inputting; if (inputting) { editing = false; OrderChart.flush(); } render(); return;
+      case 'day': if (inputting) { inDay = b.dataset.k; render(); } return;
+      case 'inf': inFilter = b.dataset.f; render(); return;
+      case 'sum': sumDlg(); return;
+      case 'clr': clearDay(); return;
       case 'print': printDlg(); return;
     }
     if (!c) return;
@@ -3210,6 +3352,15 @@ const OrderView = (() => {
     if (!active) return;
     const t = e.target; if (!t.closest || !t.closest('#view-order')) return;
     if (t.id === 'od-q') { q = t.value.trim().toLowerCase(); render(); return; }
+    if (t.dataset.ii) {
+      const it = item(t); if (!it) return;
+      const v = t.value.replace(/[^0-9.]/g, '').slice(0, 6);
+      if (v !== t.value) t.value = v;
+      OrderLog.set(inDay, it.id, t.dataset.ii, v);
+      if (t.dataset.ii === 'o') t.classList.toggle('has', !!v);
+      const cn = $('#oi-cnt'); if (cn && C()) cn.textContent = cntText(C());
+      return;
+    }
     const c = C(); if (!c) return;
     if (t.dataset.oc) { const v = t.value; OrderChart.mutate(x => { if (t.dataset.oc === 'name') x.name = v.trim(); else { x.legend = Object.assign({y: '프로모션', b: '리저브'}, x.legend || {}); x.legend[t.dataset.oc === 'ly' ? 'y' : 'b'] = v.trim(); } }, true); if (final) $('#od-sub').textContent = `${C().name || ''} · 품목 ${C().items.length}개`; return; }
     if (t.dataset.os) { const sid = t.closest('[data-sid]').dataset.sid, v = t.value; OrderChart.mutate(x => { const s = x.sections.find(s => s.id === sid); if (s) s.name = v.trim(); }, true); return; }
@@ -3223,11 +3374,18 @@ const OrderView = (() => {
     if (t.dataset.or) { const v = t.value; OrderChart.mutate(x => { x.beans.rows[ri][t.dataset.or] = v; }, true); return; }
     if (t.dataset.op) { const pi = +t.closest('[data-pi]').dataset.pi, v = t.value; OrderChart.mutate(x => { x.beans.rows[ri].parts[pi][t.dataset.op] = v; }, true); }
   };
+  /* 바로 입력: Enter로 다음 칸 (재고 → 발주 → 다음 품목) */
+  document.addEventListener('keydown', e => {
+    if (!active || e.key !== 'Enter' || !e.target.dataset || !e.target.dataset.ii) return;
+    e.preventDefault();
+    const all = [...document.querySelectorAll('#od-app .oi-n')], k = all.indexOf(e.target), nx = all[k + (e.shiftKey ? -1 : 1)];
+    if (nx) { nx.focus(); nx.select(); } else e.target.blur();
+  });
   document.addEventListener('input', e => { if (e.target.id === 'od-q' || e.target.tagName !== 'SELECT') onField(e, false); });
   document.addEventListener('change', e => onField(e, true));
 
   return {
-    show() { active = true; if (!wk) wk = defWeek(); render(); },
+    show() { active = true; if (!wk) setWeek(defWeek()); render(); },
     hide() { if (!active) return; active = false; if (editing) OrderChart.flush(); }
   };
 })();
@@ -3899,12 +4057,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -3917,7 +4075,7 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
@@ -4064,7 +4222,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog};
 
 }
 </script>
