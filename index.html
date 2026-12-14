@@ -1003,7 +1003,7 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  #od-print{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #od-print .pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.4pt}
  #od-print .pt col.c-sku{width:27mm}#od-print .pt col.c-u{width:9mm}#od-print .pt col.c-d{width:14.5mm}
- #od-print .pt th,#od-print .pt td{border:.2mm solid #9b9b9b;padding:0 1.3mm;height:4.85mm;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #od-print .pt th,#od-print .pt td{border:.2mm solid #9b9b9b;padding:0 1.3mm;height:4.6mm;line-height:1.1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  #od-print .pt tr{break-inside:avoid}
  #od-print .h1 th{height:7.2mm;border-top:.55mm solid #1d1d1d;font-weight:500;text-align:center}
  #od-print .h1 .ttl{text-align:left}
@@ -1022,8 +1022,8 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  #od-print .pt tr.t-y td.sku,#od-print .pt tr.t-y td.onm{background:#fff27d}
  #od-print .pt tr.t-b td.sku,#od-print .pt tr.t-b td.onm{background:#a9e4fa}
  #od-print .pt tr.r5 td{border-bottom:.38mm solid #5a5a5a}
- #od-print .pt tr.sec td{height:5.2mm;background:#f5c542;font-weight:800;font-size:8.8pt;text-align:center;letter-spacing:.06em;border-top:.5mm solid #1d1d1d;border-bottom:.5mm solid #1d1d1d}
- #od-print .last{margin-top:3.5mm}
+ #od-print .pt tr.sec td{height:4.9mm;background:#f5c542;font-weight:800;font-size:8.8pt;text-align:center;letter-spacing:.06em;border-top:.5mm solid #1d1d1d;border-bottom:.5mm solid #1d1d1d}
+ #od-print .last{margin-top:3mm}
  #od-print .pb,#od-print .memo{break-inside:avoid}
  #od-print .memo{margin-top:3mm}
  #od-print .pb .bt-h{font-size:10pt;font-weight:800;margin-bottom:1.4mm}
@@ -1037,14 +1037,14 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  #od-print .bt span{display:block;line-height:1.18}#od-print .bt .sk{font-size:6.6pt;color:#444}#od-print .bt span.bn{font-weight:800}#od-print .bt .sub{font-size:6.6pt;color:#666}
  #od-print .bt .dn{color:#c4140c;font-size:7pt}
  #od-print .memo{border:.5mm solid #1d1d1d}
- #od-print .mb{display:grid;grid-template-columns:16mm 1fr;height:21mm}
+ #od-print .mb{display:grid;grid-template-columns:16mm 1fr;height:22mm}
  #od-print .mb+.mb{border-top:.3mm solid #777}
  #od-print .ml{display:grid;place-content:center;text-align:center;border-right:.3mm solid #777;gap:.5mm}
  #od-print .ml b{font-size:15pt;font-weight:800}#od-print .ml span{font-size:8pt;color:#555}
  #od-print .mw{background:repeating-linear-gradient(to bottom,transparent 0 5.8mm,#d2d2d2 5.8mm 6mm)}
  #od-print .h1 .ttl em{font-style:normal;font-size:7pt;font-weight:700;padding:.3mm 1.4mm;margin-left:1.4mm;border-radius:.8mm;color:#333}#od-print .h1 .ttl .ly{background:#fff27d}#od-print .h1 .ttl .lb{background:#a9e4fa}
  #od-print.big .pt{font-size:9.2pt}
- #od-print.big .pt th,#od-print.big .pt td{height:5.95mm}
+ #od-print.big .pt th,#od-print.big .pt td{height:5.7mm}
  #od-print.big .pt td.onm{font-size:9.4pt}#od-print.big .pt td.sku{font-size:8pt}
  #od-print.big .pt tr.sec td{height:6.2mm;font-size:9.6pt}
 }
@@ -3317,7 +3317,7 @@ ${printCss()}</style></head><body>
     UI.dialog({title: '발주차트 인쇄', body: `<p style="margin:0 0 8px">${ds.map(x => `${x.w} ${x.d.getMonth() + 1}/${x.d.getDate()}`).join(' · ')} 날짜로 인쇄해요. A4 세로예요.</p>
       <div class="od-sz" role="radiogroup" aria-label="글씨 크기"><label><input type="radio" name="odsz" value="n" ${big ? '' : 'checked'}> 기본 <small>원래 차트처럼 4쪽</small></label><label><input type="radio" name="odsz" value="b" ${big ? 'checked' : ''}> 크게 <small>칸이 넓어 쓰기 편함 · 5쪽</small></label></div>
       ${has ? '<label class="od-vals"><input type="checkbox" id="od-vals" checked> 화면에서 적은 재고·발주 숫자도 함께 인쇄</label>' : ''}
-      <p class="hint" style="margin:8px 0 0">인쇄 창에서 '배경 그래픽'이 꺼져 있으면 색 표시가 안 나와요. 켜고 인쇄해 주세요.</p>`,
+      <p class="hint" style="margin:8px 0 0">인쇄 창에서 <b>배경 그래픽</b>은 켜고, <b>머리말 및 꼬리말</b>은 꺼 주세요. 머리말·꼬리말이 켜져 있으면 쪽수가 늘 수 있어요.</p>`,
       buttons: [{label: '취소'}, {label: '인쇄', pri: true, onClick: r => { big = r.querySelector('input[name=odsz]:checked').value === 'b'; const cb = r.querySelector('#od-vals'); withVals = !!(cb && cb.checked); try { localStorage.setItem('ws:order:big', big ? '1' : '0'); } catch (e) { /* 무시 */ } $('#dlg').innerHTML = ''; doPrint(); }}]});
   }
 
