@@ -3909,7 +3909,7 @@ const PromoView = (() => {
     const evs = (p.events || []).filter(e => e.date >= key(TODAY)).concat([{date:p.end, t:`${p.name} 종료`}]).sort((a, b) => a.date.localeCompare(b.date));
     const warm = p.foods.filter(f => f.warm);
     const cnt = [['drinks', '음료', p.drinks.length], ['subs', '부재료', p.subs.length], ['food', '푸드', p.foods.length], ['md', 'MD', p.md.items.length], ['beans', '원두·티', p.beans.length], ['equip', '필요 기물', p.equipment.new.length + '종']];
-    return `<section class="nphero"><div class="hl"><span class="chip">${TK_IN(p) ? '진행 중' : TODAY < parseKey(p.start) ? '시작 전' : '종료'} · ${dDay(p)}</span><h1>${esc(p.name)}</h1><p class="num">${period(p)} · ${total}일 중 ${done}일차</p></div>
+    return `<section class="nphero"><div class="hl"><span class="chip">${TK_IN(p) ? `진행 중 · ${dDay(p)}` : TODAY < parseKey(p.start) ? `시작까지 D-${diff(TODAY, parseKey(p.start))}` : '종료'}</span><h1>${esc(p.name)}</h1><p class="num">${period(p)} · ${total}일 중 ${done}일차</p></div>
       <div class="prog" role="img" aria-label="기간 ${Math.round(done / total * 100)}% 경과"><i style="width:${(done / total * 100).toFixed(1)}%"></i></div>
       <p class="src">${esc(p.source || '')}</p></section>
     <div class="npcnt">${cnt.map(([t, l, n]) => `<a href="#nowpromo-${t}"><b class="num">${n}</b><span>${l}</span></a>`).join('')}</div>
@@ -3978,7 +3978,7 @@ const PromoView = (() => {
         <span class="ef">${esc(x.for.join(' · '))}<small>${esc(x.st)}${x.perMachine && m > 1 ? ` · 머신 ${m}대 × ${x.qty}` : ''}</small>${x.opt ? `<small class="opt">${esc(x.opt)}</small>` : ''}</span></li>`).join('')}</ul></article>
       <article class="card"><div class="ch"><h2>기존 기물로 운영</h2></div><p class="note">새로 준비할 필요는 없지만 수량이 충분한지 확인</p>
       <ul class="exl">${e.existing.map(([n, f]) => `<li><b>${esc(n)}</b><span>${esc(f)}</span></li>`).join('')}</ul></article>
-      <article class="card"><div class="ch"><h2>크리스마스 소모품</h2></div><div class="npfg">${p.supplies.map(x => `<div class="npf"><div class="fh"><b>${esc(x.name)}</b></div><dl><dt>SKU</dt><dd class="num">${esc(x.sku)}</dd><dt>수량</dt><dd>${esc(x.qty)}</dd><dt>운영</dt><dd>${esc(x.how)}</dd>${x.in !== '-' ? `<dt>입고</dt><dd>${esc(x.in)} · 자율 발주 ${esc(x.order)}</dd>` : ''}</dl></div>`).join('')}</div></article>
+      <article class="card"><div class="ch"><h2>프로모션 소모품</h2></div><div class="npfg">${p.supplies.map(x => `<div class="npf"><div class="fh"><b>${esc(x.name)}</b></div><dl><dt>SKU</dt><dd class="num">${esc(x.sku)}</dd><dt>수량</dt><dd>${esc(x.qty)}</dd><dt>운영</dt><dd>${esc(x.how)}</dd>${x.in !== '-' ? `<dt>입고</dt><dd>${esc(x.in)} · 자율 발주 ${esc(x.order)}</dd>` : ''}</dl></div>`).join('')}</div></article>
       ${p.vm ? `<p class="note">${esc(p.vm)}</p>` : ''}`;
   };
 
