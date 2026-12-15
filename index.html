@@ -166,7 +166,7 @@ html.gated, html.gated body{overflow:hidden}
  </nav>
  <div class="foot">
   <span class="data"><i></i>매출 데이터 업로드 전</span>
-  <div><b id="wsStoreName">내 매장</b>개인 업무 공간 · 로그인 필요</div>
+  <div><b id="wsStoreName">내 매장</b>개인 업무 공간 · 비공개</div>
  </div>
 </aside>
 <div class="scrim" id="scrim"></div>
@@ -430,6 +430,10 @@ html.gated, html.gated body{overflow:hidden}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 8px 8px 18px;border-radius:999px;background:#1e3932;color:#fff;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .toast button{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--goldf);font-weight:800;cursor:pointer}
 </style>
+ <article class="card hmemo" style="order:1" aria-labelledby="m-title">
+  <div class="ch"><h2 id="m-title">근무 메모</h2><span class="note num" id="m-st"></span><span class="grow"></span><button type="button" class="tb" id="m-time">시각 넣기</button><button type="button" class="tb" id="m-clear">비우기</button></div>
+  <textarea id="m-text" rows="6" spellcheck="false" aria-label="근무 메모" placeholder="근무하면서 생긴 특이사항을 그때그때 적어 두세요. 자동으로 저장돼요"></textarea>
+ </article>
  <article class="card" style="order:2" aria-labelledby="c-title">
   <div class="ch"><h2 id="c-title">캘린더 · 일정</h2></div>
   <div class="calh"><b id="c-month"></b><button class="ib" id="c-prev" aria-label="이전 달">‹</button><button class="ib" id="c-next" aria-label="다음 달">›</button><button class="tb" id="c-today">오늘</button></div>
@@ -455,11 +459,17 @@ html.gated, html.gated body{overflow:hidden}
 .st-c{color:var(--red)}.st-w{color:var(--gold)}
 .st-c svg,.st-w svg{width:13px;height:13px}
 .oq{grid-row:1/3;grid-column:2;text-align:right;line-height:1.2}
+.on small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.oi.nil{border-left-color:var(--line);background:var(--tile)}
+.odays{display:flex;flex-wrap:wrap;gap:6px}.odays span{padding:5px 10px;border-radius:10px;background:var(--tile);font-size:13px;font-weight:700;color:var(--mute)}.odays span.ok{background:var(--mint);color:var(--green)}.odays span.td{box-shadow:inset 0 0 0 1.5px var(--goldf)}
+.hmemo{display:grid;gap:10px}.hmemo .ch{flex-wrap:wrap}.hmemo .tb{height:32px;padding:0 12px;font-size:13px}
+.hmemo textarea{width:100%;box-sizing:border-box;min-height:150px;font:inherit;font-size:15px;line-height:1.6;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.hmemo textarea:focus{outline:none;background:var(--panel);border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 18%,transparent)}
 .oq b{display:block;font-size:18px;font-weight:800}
 .oq small{font-size:12px;color:var(--mute)}
 </style>
  <article class="card" style="order:3" aria-labelledby="o-title">
-  <div class="ch"><h2 id="o-title">발주할 품목</h2><span class="badge" id="o-badge"></span><a class="more" href="#order">발주체크</a></div>
+  <div class="ch"><h2 id="o-title">발주</h2><span class="badge" id="o-badge"></span><a class="more" href="#order">발주체크</a></div>
   <p class="note" id="o-note"></p>
   <ul class="olist num" id="olist"></ul>
  </article>
@@ -482,7 +492,6 @@ html.gated, html.gated body{overflow:hidden}
 
  </div>
  </div>
- <p class="note">발주할 품목(재고)은 가상 데이터예요. 근무표·파트너·캘린더 일정·현재 프로모션·매출분석·프로모션 성과점검·푸드 분석·가마감은 실제로 저장돼요.</p>
 </main>
 
 <style>
@@ -5671,7 +5680,7 @@ const ClosingView = (() => {
 })();
 
 /* ==================== 홈 · 캘린더 ====================
-   가상 데이터(DB): 매출·품목·프로모션·재고 — STEP 1~3에서 실제 데이터로 교체.
+   DB: 발주 일정(냉장 매일·상온 MD 월·수·금·냉동 월·목)과 예전 화면용 예시 값. 화면에 보이는 매출·프로모션·발주 기록·근무는 실제 저장 데이터
    실제 저장: 캘린더(calendar), 파트너(Partners), 근무표(Schedule). */
 const holiOn = d => Holidays.on(d); // 공휴일 목록은 공통(core)의 Holidays
 const SPECIAL = {'12-24':'크리스마스 이브'};
@@ -5749,7 +5758,6 @@ let prevMonth = 0; for (const [k, v] of totals) if (k.startsWith(pmKey)) prevMon
 const plan = id => DB.orderPlan.find(o => o.id === id);
 const findDay = (from, step, days) => { for (let i = 0; i < 8; i++) { const d = add(from, i * step); if (days.includes(d.getDay())) return d; } };
 const lastMd = findDay(YD, -1, plan('md').days);
-const orders = DB.inventory.map(r => ({...r, ratio: r.stock / r.par, need: Math.max(0, r.par - r.stock)})).filter(r => r.ratio < .8).sort((a, b) => a.ratio - b.ratio);
 const curPromos = () => Promo.active().map(p => ({id:p.id, name:p.name, start:parseKey(p.start), end:parseKey(p.end), doc:p}));
 
 // 날짜별 이벤트 (캘린더·주요 이벤트 공용). c: h=공휴일, e=행사·프로모션·마감, o=발주일
@@ -5807,7 +5815,7 @@ const evOn = d => {
 
 /* ---------- 헤더 · 타일 ---------- */
 $('#h-date').textContent = `${M0 + 1}월 ${TODAY.getDate()}일 ${WD[TODAY.getDay()]}요일`;
-$('#h-meta').textContent = `${Y0} · 가상 데이터로 표시 중`;
+$('#h-meta').textContent = `${Y0}`;
 const lw = totals.get(key(add(TODAY, -8))) || 0, yv = totals.get(key(YD)) || 0;
 const orderOn = (o, d) => o.days.includes(d.getDay());
 const orderToday = DB.orderPlan.filter(o => orderOn(o, TODAY)).map(o => o.short).join('·') || '없음';
@@ -6030,12 +6038,55 @@ renderFlow();
 /* ---------- 발주할 품목 ---------- */
 const icoC = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.2v4.6M8 11v.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const icoW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="currentColor"/><path d="M8 6v3.6M8 11.6v.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
-$('#o-badge').textContent = orders.length;
-$('#o-note').textContent = `${mdw(lastMd)} 상온 MD 발주 때 재고 기준 · 적정 수량 대비 80% 미만 (기준 임시)`;
-$('#olist').innerHTML = orders.map(r => {
-  const crit = r.ratio < .4;
-  return `<li class="oi${crit ? ' crit' : ''}"><span class="on">${esc(r.name)}</span><span class="oq"><b>+${r.need}</b><small>${esc(r.unit)} 발주 제안</small></span><span class="om">${crit ? `<span class="st-c">${icoC}부족</span>` : `<span class="st-w">${icoW}주의</span>`}<span>${esc(r.cat)}</span><span>재고 ${r.stock} / 적정 ${r.par}${esc(r.unit)}</span></span></li>`;
-}).join('');
+/* 발주체크에 적은 이번 주(월·수·금) 재고·발주 기록 — 가장 최근 기록한 날의 발주 품목 */
+const homeLog = {}; let homeLogOk = false;
+{ const mon = add(TODAY, -((TODAY.getDay() + 6) % 7));
+  Data.ready.then(() => Data.watchRange('orderLog', 'date', key(mon), key(add(mon, 4)), pairs => { for (const k of Object.keys(homeLog)) delete homeLog[k]; for (const [id, d] of pairs) homeLog[id] = d; homeLogOk = true; renderOrderCard(); }, () => {})); }
+function renderOrderCard() {
+  const c = OrderChart.get(), mon = add(TODAY, -((TODAY.getDay() + 6) % 7)), ds = [0, 2, 4].map(o => add(mon, o));
+  const rec = d => { const it = (homeLog[key(d)] || {}).items || {}; return Object.keys(it).filter(id => it[id] && (it[id].s !== '' && it[id].s != null || it[id].o)).length; };
+  $('#o-note').innerHTML = `<span class="odays">${ds.map(d => `<span class="${rec(d) ? 'ok' : ''}${key(d) === key(TODAY) ? ' td' : ''}">${WD[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}${rec(d) ? ' ✓' : ''}</span>`).join('')}</span> <span>오늘 발주: ${esc(orderToday)}</span>`;
+  if (!c) { $('#o-badge').textContent = ''; $('#olist').innerHTML = '<li class="oi nil"><span class="on">발주차트가 아직 없어요<small>발주체크에서 발주차트를 넣으면 여기서 이번 주 기록을 볼 수 있어요</small></span></li>'; return; }
+  const last = ds.filter(d => d <= TODAY && rec(d)).pop() || ds.filter(d => rec(d)).pop();
+  if (!last) { $('#o-badge').textContent = ''; $('#olist').innerHTML = `<li class="oi nil"><span class="on">이번 주 기록이 아직 없어요<small>${homeLogOk ? '발주체크에서 재고·발주를 적으면 여기 보여요' : '불러오는 중…'}</small></span></li>`; return; }
+  const it = homeLog[key(last)].items, names = Object.fromEntries((c.items || []).map(x => [x.id, x]));
+  const list = (c.items || []).filter(x => it[x.id] && +it[x.id].o > 0);
+  $('#o-badge').textContent = list.length;
+  $('#olist').innerHTML = list.length ? list.slice(0, 8).map(x => `<li class="oi"><span class="on">${esc(x.name)}<small>${WD[last.getDay()]} ${last.getMonth() + 1}/${last.getDate()} 재고 ${esc(it[x.id].s === '' || it[x.id].s == null ? '–' : it[x.id].s)}</small></span><span class="oq"><b>+${esc(it[x.id].o)}</b><small>${esc(names[x.id].unit || '')} 발주</small></span></li>`).join('') + (list.length > 8 ? `<li class="oi nil"><span class="on">외 ${list.length - 8}개 품목<small>발주체크에서 전체 보기</small></span></li>` : '')
+    : `<li class="oi nil"><span class="on">${WD[last.getDay()]} ${last.getMonth() + 1}/${last.getDate()} 기록에 발주 수량이 없어요<small>재고만 적었거나 발주할 품목이 없었어요</small></span></li>`;
+}
+OrderChart.subscribe(renderOrderCard); renderOrderCard();
+
+/* ---------- 근무 메모 (2026-12-15 사용자 요청: 근무하면서 그때그때 특이사항 적기, 다른 곳과 연동 없음) ----------
+   memo/home {text, updated} · 입력을 멈추면 0.7초 뒤 저장, 다른 기기에서 고친 내용은 여기서 고치는 중이 아닐 때 반영 */
+{
+  const ta = $('#m-text'), st = $('#m-st'); let cur = {text:'', updated:0}, dirty = false, tmr = 0;
+  const when = t => { const d = new Date(t); return `${key(d) === key(new Date()) ? '' : `${d.getMonth() + 1}/${d.getDate()} `}${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const show = () => { st.textContent = dirty ? '저장 중…' : cur.updated ? `저장됨 · ${when(cur.updated)}` : ''; };
+  const save = async () => {
+    clearTimeout(tmr); if (!dirty) return; const text = ta.value, u = Date.now();
+    try { await Data.set('memo', 'home', {text, updated:u}); cur = {text, updated:u}; if (ta.value === text) dirty = false; }
+    catch (e) { UI.toast('메모를 저장하지 못했어요. 연결을 확인해 주세요'); }
+    show();
+  };
+  Data.ready.then(() => Data.watch('memo', pairs => {
+    const d = pairs.find(([id]) => id === 'home'), n = d ? d[1] : {text:'', updated:0};
+    if (dirty || (n.updated || 0) <= cur.updated && ta.value === cur.text && cur.updated) { show(); return; }
+    cur = {text:n.text || '', updated:n.updated || 0}; ta.value = cur.text; show();
+  }, () => {}));
+  ta.addEventListener('input', () => { dirty = true; show(); clearTimeout(tmr); tmr = setTimeout(save, 700); });
+  ta.addEventListener('blur', save); addEventListener('pagehide', save);
+  $('#m-time').addEventListener('click', () => {
+    const n = new Date(), stamp = `[${n.getMonth() + 1}/${n.getDate()} ${pad(n.getHours())}:${pad(n.getMinutes())}] `;
+    const v = ta.value, at = document.activeElement === ta ? ta.selectionStart : v.length, pre = v.slice(0, at), lead = pre && !pre.endsWith('\n') ? '\n' : '';
+    ta.value = pre + lead + stamp + v.slice(at); const pos = (pre + lead + stamp).length; ta.focus(); ta.setSelectionRange(pos, pos);
+    ta.dispatchEvent(new Event('input'));
+  });
+  $('#m-clear').addEventListener('click', () => {
+    if (!ta.value) return; const old = ta.value; ta.value = ''; dirty = true; save();
+    UI.toast('메모를 비웠어요', () => { ta.value = old; dirty = true; save(); });
+  });
+}
 
 /* ---------- 진행 중인 프로모션 (현재 프로모션 데이터 + 음료·푸드 USD) ----------
    USD는 프로모션 성과점검에 넣은 매출 엑셀 기준: 어제(없으면 가장 최근 저장일) 판매 · 직전 7일(저장된 날) 평균 대비 */
@@ -6495,12 +6546,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [], foodWeek = [], plMonth = [], plCfg = [], gamagam = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); foodWeek = await Data.getAll('foodWeek'); plMonth = await Data.getAll('plMonth'); plCfg = await Data.getAll('plCfg'); gamagam = await Data.getAll('gamagam'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [], foodWeek = [], plMonth = [], plCfg = [], gamagam = [], memo = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); foodWeek = await Data.getAll('foodWeek'); plMonth = await Data.getAll('plMonth'); plCfg = await Data.getAll('plCfg'); gamagam = await Data.getAll('gamagam'); memo = await Data.getAll('memo'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d)), foodWeek:foodWeek.map(([id, d]) => Object.assign({id}, d)), plMonth:plMonth.map(([id, d]) => Object.assign({id}, d)), plCfg:plCfg.map(([id, d]) => Object.assign({id}, d)), gamagam:gamagam.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d)), foodWeek:foodWeek.map(([id, d]) => Object.assign({id}, d)), plMonth:plMonth.map(([id, d]) => Object.assign({id}, d)), plCfg:plCfg.map(([id, d]) => Object.assign({id}, d)), gamagam:gamagam.map(([id, d]) => Object.assign({id}, d)), memo:memo.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -6513,7 +6564,7 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi', 'foodWeek', 'plMonth', 'plCfg', 'gamagam']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi', 'foodWeek', 'plMonth', 'plCfg', 'gamagam', 'memo']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
