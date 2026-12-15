@@ -1361,6 +1361,13 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
   .gm-t th[scope=row] small{display:none}
   .gm-tw{max-height:none}
 }
+.gm-lab{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.gm-lab > *{min-width:0}.gm-lin[open]{grid-template-columns:minmax(0,1fr)}
+.gm-lf{display:grid;gap:4px;font-size:14px}.gm-lf li{padding:8px 12px;border-radius:10px;background:var(--tile)}.gm-lf li.ok{background:var(--mint)}.gm-lf li .note{margin-left:6px;font-size:12px}
+.gm-lin summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--green)}.gm-lin[open]{display:grid;gap:8px}.gm-lin[open] summary{margin-bottom:4px}
+.gm-lt th[scope=row] small{font-size:11px}
+.gm-lt tfoot th,.gm-lt tfoot td{background:var(--mint);font-weight:800;border-top:2px solid var(--green)}
+.gm-chk ul{display:grid;gap:4px;font-size:13.5px}.gm-chk li{padding:6px 10px;border-radius:8px;background:var(--tile)}.gm-chk li.law{background:var(--warnbg)}.gm-chk li.warn{background:var(--redbg)}.gm-chk li b{margin-right:6px}
+.fd-pl li.bad{color:var(--red);font-weight:700}
 </style>
 <main class="view sch" id="view-schedule" hidden>
  <div class="s-top"><div class="s-ttl"><h1 class="s-h">스케줄링</h1><span class="s-store" id="s-store"></span></div><nav class="stabs" id="s-tabs" aria-label="스케줄링 메뉴"></nav><div class="sstatus loading" id="s-status"><i></i>불러오는 중…</div></div>
@@ -5315,6 +5322,195 @@ const FoodView = (() => {
   return {show() { on = true; init(); render(); }, hide() { on = false; }, _sel:() => sel};
 })();
 
+/* ==================== 인건비 (근태실적 → 급료및수당 예측) ==================== */
+/* 2026-12-15 사용자 요청: 근태실적(연봉제·시급제)으로 인사비 계산 → 가마감 자동예측
+   - 근태실적 엑셀(인트라넷): '사원(이름·사번·직급)·매장명·기본급·주휴·법근·휴근·연장·심야·날짜들', 날짜 칸 '코드\n근태명\n출근\n퇴근'
+     시급제 = 전월 11일 ~ 당월 10일 → 당월 손익 / 연봉제 = 1일 ~ 말일 → 그달 손익 (손익 휴근수당 크기로 확인)
+   - 회사 집계 규칙(12명 전원 파일 값과 일치): 근로 = 퇴근 − 출근 − 휴게(4시간30분 이상 30분, 8시간30분 이상 1시간)
+     1일 소정 바리스타 5h·수퍼바이저 7h·연봉제 8h (파일의 연장과 맞는 값으로 사람마다 찾음, 중간에 바뀌면 바뀐 날짜까지)
+     연장 = 날마다 소정 초과분(시급제는 휴무일근무 날 포함) · 심야 = 22~06시 · 기본급 일수 = 근무·유급휴가·법정휴일 날
+   - 금액 = 수량 × 단가. 수량(시간 환산): 급료 = (기본급 일수 + 주휴) × 1일 소정, 휴근 = 휴무일·법정휴일 근무(소정·8시간까지) × 1.5,
+     연장심야 = 연장 × 1.5 + 심야 × 0.5. 단가 = 직급별 '손익 금액 ÷ 같은 달 근태 수량'(가장 최근 달). 점장·부점장 급료는 고정(최근 손익)
+   - 저장: laborAtt/<h|s>-<YYYY-MM 손익월> {type, m, from, to, last, people:[…], checks:[…], updated} — 사번·급여는 저장 안 함 */
+const Labor = (() => {
+  const G = {PA:'점장·부점장', SV:'수퍼바이저', BA:'바리스타'}, GS = ['PA', 'SV', 'BA'], LINES = ['base', 'hyu', 'ot'];
+  const PAID = new Set(['000', 'ZA2', 'ZA3', 'ZA4', 'CA1', 'CB1', 'DZ1', 'DB2', 'GB3', 'JA3']);
+  const clean = v => String(v == null ? '' : v).replace(/\r/g, '').trim();
+  const hm = t => { const m = /^(\d{1,3}):(\d{2})$/.exec(clean(t)); return m ? +m[1] * 60 + +m[2] : 0; };
+  const brk = sp => (sp >= 510 ? 60 : sp >= 270 ? 30 : 0);
+  const workOf = d => { if (!d.s || !d.e) return 0; let sp = hm(d.e) - hm(d.s); if (sp < 0) sp += 1440; return sp - brk(sp); };
+  const nightOf = d => { if (!d.s || !d.e) return 0; const s = hm(d.s); let e = hm(d.e); if (e < s) e += 1440; return Math.max(0, Math.min(e, 1800) - 1320) + Math.max(0, Math.min(e, 360) - s); };
+  const gOf = grade => (/점장|매니저/.test(grade) ? 'PA' : /수퍼|SV|슈퍼/.test(grade) ? 'SV' : 'BA');
+  const mondayKey = k => { const d = parseKey(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return key(d); };
+  const fH = m => `${Math.floor(m / 60)}:${pad(Math.round(m % 60))}`;
+
+  /* 날짜 머리글 'DD(요)' → 실제 날짜: 요일이 맞는 달 중 오늘과 가장 가까운 것 */
+  function datesOf(hd) {
+    const ds = hd.map(h => { const m = /^(\d{1,2})\s*\((.)\)/.exec(clean(h)); return m ? {d:+m[1], w:m[2]} : null; });
+    if (!ds.length || ds.some(x => !x)) return null;
+    let best = null;
+    for (let off = -6; off <= 2; off++) {
+      const base = new Date(TODAY.getFullYear(), TODAY.getMonth() + off, 1); let y = base.getFullYear(), mo = base.getMonth(), prev = 0, ok = true; const out = [];
+      for (const x of ds) {
+        if (x.d < prev) { mo++; if (mo > 11) { mo = 0; y++; } }
+        prev = x.d; const dt = new Date(y, mo, x.d);
+        if (dt.getMonth() !== (mo % 12) || WD[dt.getDay()] !== x.w) { ok = false; break; }
+        out.push(dt);
+      }
+      if (ok) { const dist = Math.abs(out[out.length - 1] - TODAY); if (!best || dist < best.dist) best = {dist, out}; }
+    }
+    return best ? best.out.map(key) : null;
+  }
+
+  /* 근태실적 표 → {type, m, from, to, last, people, checks} */
+  function parse(grid) {
+    let h = -1;
+    for (let i = 0; i < Math.min(grid.length, 10); i++) { const r = (grid[i] || []).map(x => clean(x).replace(/\s/g, '')); if (r.includes('사원') && r.includes('기본급') && r.includes('연장')) { h = i; break; } }
+    if (h < 0) { const e = new Error('header'); e.code = 'header'; throw e; }
+    const hr = grid[h].map(x => clean(x).replace(/\s/g, '')), col = n => hr.indexOf(n);
+    const c0 = col('심야') + 1, dates = datesOf(grid[h].slice(c0).filter(x => clean(x)));
+    if (!dates) { const e = new Error('dates'); e.code = 'dates'; throw e; }
+    const people = [], checks = [];
+    for (let i = h + 1; i < grid.length; i++) {
+      const r = grid[i] || [], who = clean(r[col('사원')]).split('\n').map(clean).filter(Boolean);
+      if (!who.length || !who[0]) continue;
+      const name = who[0], grade = who.length > 2 ? who[who.length - 1] : (who[1] && !/^\d+$/.test(who[1]) ? who[1] : '');
+      const days = dates.map((k, j) => { const p = clean(r[c0 + j]).split('\n').map(clean); return {k, code:p[0] || '', label:p[1] || '', s:p[2] || '', e:p[3] || ''}; });
+      const num = c => { const v = parseFloat(clean(r[col(c)]).replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
+      people.push(person({name, grade, file:{base:num('기본급'), juhu:num('주휴'), beop:num('법근'), hyu:num('휴근'), ot:hm(r[col('연장')]), nt:hm(r[col('심야')])}}, days, checks));
+    }
+    if (!people.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+    const from = dates[0], to = dates[dates.length - 1], d0 = +from.slice(8);
+    const type = people.some(p => p.g === 'PA') || d0 === 1 ? 's' : 'h';
+    const m = type === 's' ? from.slice(0, 7) : to.slice(0, 7);
+    let last = ''; for (const p of people) if (p.last > last) last = p.last;
+    const end = type === 's' ? key(new Date(+m.slice(0, 4), +m.slice(5), 0)) : `${m}-10`;
+    return {type, m, from, to, last:last || from, end, people, checks};
+  }
+
+  /* 사람 한 명: 1일 소정 찾기 → 수량 → 점검 */
+  function person(p, days, checks) {
+    p.g = gOf(p.grade); const sal = p.g === 'PA';
+    const ws = days.map(d => workOf(d)), maxW = Math.max(0, ...ws);
+    const otAt = so => days.reduce((a, d, i) => a + Math.max(0, ws[i] - so(d.k) * 60), 0);
+    const C = []; for (let c = 3; c <= 8; c += .5) C.push(c);
+    let seg = null, note = '';
+    if (sal) seg = [{from:'', c:8}];
+    else {
+      const hit = C.find(c => otAt(() => c) === p.file.ot);
+      if (hit != null) seg = [{from:'', c:hit}];
+      else {
+        /* 중간에 바뀐 경우(예: 바리스타 5h → 수퍼바이저 7h): 지금 직급 기본값으로 바뀐 경우를 먼저, 늦은 날짜부터 찾음 */
+        const def = p.g === 'SV' ? 7 : 5, A = [5, 7, 6, 4, 3, 8].concat(C), pairs = [];
+        for (const a of A) if (a !== def) pairs.push([a, def]);
+        for (const a of A) for (const b of A) if (a !== b && b !== def) pairs.push([a, b]);
+        outer: for (const [a, b] of pairs) for (let j = days.length - 1; j >= 1; j--) if (otAt(k => (k < days[j].k ? a : b)) === p.file.ot) { seg = [{from:'', c:a}, {from:days[j].k, c:b}]; note = `1일 소정 ${a}→${b}시간 (${+days[j].k.slice(5, 7)}/${+days[j].k.slice(8)}부터)`; break outer; }
+      }
+      if (!seg) { const c = p.g === 'SV' ? 7 : 5; seg = [{from:'', c}]; note = `1일 소정을 못 찾아 ${c}시간으로 계산 (파일 연장과 달라요)`; checks.push({who:p.name, kind:'warn', msg:note}); }
+      else if (seg.length > 1) checks.push({who:p.name, kind:'info', msg:note});
+    }
+    const soAt = k => { let c = seg[0].c; for (const s of seg) if (!s.from || k >= s.from) c = s.c; return c; };
+    let base = 0, hyuH = 0, beopH = 0, ntC = 0, last = '', soSum = 0, nd = 0;
+    days.forEach((d, i) => {
+      if (!d.code && !d.s) return; nd++; soSum += soAt(d.k); if (d.code) last = d.k;
+      if (PAID.has(d.code)) base += soAt(d.k);
+      if (d.code === 'GB1') hyuH += Math.min(ws[i], (sal ? 8 : soAt(d.k)) * 60) / 60;
+      if (d.code === 'GB3') beopH += Math.min(ws[i], 480) / 60;
+      ntC += nightOf(d);
+      if (d.code === 'GB3' && ws[i] > 480) checks.push({who:p.name, kind:'law', msg:`${+d.k.slice(5, 7)}/${+d.k.slice(8)} 법정휴일근무 ${fH(ws[i])} — 8시간 넘은 ${ws[i] - 480}분은 휴일 연장이라 2배 대상 (파일에서는 일반 연장에 들어가 있어요)`});
+    });
+    if (Math.abs(ntC - p.file.nt) > 1) checks.push({who:p.name, kind:'warn', msg:`심야 계산 ${fH(ntC)} · 파일 ${fH(p.file.nt)}`});
+    /* 주(월~일) 52시간 · 연봉제 정상근무 6일 */
+    const wk = {}; days.forEach((d, i) => { if (!ws[i]) return; const w = wk[mondayKey(d.k)] = wk[mondayKey(d.k)] || {t:0, n:0}; w.t += ws[i]; if (d.code === '000') w.n++; });
+    for (const [mk, w] of Object.entries(wk)) {
+      const lb = `${+mk.slice(5, 7)}/${+mk.slice(8)} 주`;
+      if (w.t > 52 * 60) checks.push({who:p.name, kind:'law', msg:`${lb} 근로 ${fH(w.t)} — 주 52시간 초과`});
+      if (sal && w.n >= 6) checks.push({who:p.name, kind:'law', msg:`${lb} 정상근무 ${w.n}일 — 주 40시간 넘는 부분이 연장으로 안 잡혔을 수 있어요`});
+    }
+    const avgSo = nd ? soSum / nd : seg[0].c;
+    return {name:p.name, grade:p.grade, g:p.g, so:seg.map(s => s.c).join('→'), soNow:soAt('9999'), note, last,
+      baseDays:p.file.base, juhu:p.file.juhu, beop:p.file.beop, hyu:p.file.hyu, ot:p.file.ot / 60, nt:p.file.nt / 60,
+      baseH:sal ? 0 : base + p.file.juhu * avgSo, hyuH:hyuH + beopH, maxW:maxW / 60};
+  }
+  const qty = x => ({base:x.baseH, hyu:1.5 * x.hyuH, ot:1.5 * x.ot + .5 * x.nt});
+
+  /* 남은 날(마지막 기록 다음날 ~ 기간 끝): 스케줄링 근무표, 없으면 지금까지 하루 평균 */
+  function project(f) {
+    const out = [], end = f.end; if (f.last >= end) return f.people.map(x => Object.assign({}, x, {proj:null}));
+    const ps = typeof Partners !== 'undefined' ? Partners.list() : [];
+    const rest = []; for (let d = parseKey(f.last), e = parseKey(end); ;) { d.setDate(d.getDate() + 1); if (d > e) break; rest.push(key(d)); }
+    const done = Math.max(1, Math.round((parseKey(f.last) - parseKey(f.from)) / 864e5) + 1);
+    for (const x of f.people) {
+      const p = ps.find(q => q.name === x.name), sal = x.g === 'PA', so = sal ? 8 : x.soNow;
+      const add = {days:0, base:0, hyuH:0, ot:0, nt:0, sched:0, avg:0};
+      for (const k of rest) {
+        const c = p && typeof Schedule !== 'undefined' && Schedule.ready() ? Schedule.sel.cellOn(p.id, k) : null;
+        if (!c) { add.avg++; continue; }
+        add.sched++;
+        if (c.timed) {
+          let sp = c.e - c.s; const w = sp - brk(sp), ho = Holidays.on(k);
+          const nt = Math.max(0, Math.min(c.e, 1800) - 1320) + Math.max(0, Math.min(c.e, 360) - c.s);
+          if (c.kind === 'legalwork' || (ho && c.kind !== 'holidaywork')) { add.hyuH += Math.min(w, 480) / 60; add.base += sal ? 0 : so; add.ot += Math.max(0, w - (sal ? 480 : so * 60)) / 60; }
+          else if (c.kind === 'holidaywork') { add.hyuH += Math.min(w, so * 60) / 60; add.ot += Math.max(0, w - so * 60) / 60; }
+          else { add.base += sal ? 0 : so; add.ot += Math.max(0, w - so * 60) / 60; }
+          add.nt += nt / 60;
+        } else if (!sal && (c.kind === 'leave' || (c.kind === 'off' && Holidays.on(k)))) add.base += so;   /* 유급휴가·법정휴일 */
+      }
+      /* 근무표가 없는 날: 지금까지 하루 평균 (휴일·휴무일 근무는 근무표에 있는 것만 — 공휴일에 몰리기 쉬워 평균으로 늘리지 않음) */
+      if (add.avg) { const r = add.avg / done; add.base += sal ? 0 : x.baseH * r; add.ot += x.ot * r; add.nt += x.nt * r; }
+      if (!sal) add.base += (add.sched / 7) * so;   /* 주휴(대략) */
+      out.push(Object.assign({}, x, {baseH:x.baseH + add.base, hyuH:x.hyuH + add.hyuH, ot:x.ot + add.ot, nt:x.nt + add.nt, proj:{days:rest.length, sched:add.sched, avg:add.avg}}));
+    }
+    return out;
+  }
+
+  let att = {}, ready = false; const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  let started = false;
+  const start = () => { if (started) return; started = true; Data.ready.then(() => Data.watch('laborAtt', pairs => { const n = {}; for (const [id, d] of pairs) n[id] = JSON.parse(JSON.stringify(d)); att = n; ready = true; emit(); }, () => { ready = true; emit(); })); };
+  async function save(f) { const id = `${f.type}-${f.m}`, d = Object.assign({}, f, {updated:Date.now()}); await Data.set('laborAtt', id, d); att[id] = d; emit(); return id; }
+  async function remove(id) { await Data.del('laborAtt', id); delete att[id]; emit(); }
+
+  /* 직급별 수량 합 */
+  const sumQ = (people, g) => { const o = {base:0, hyu:0, ot:0, n:0}; for (const x of people) if (x.g === g) { const q = qty(x); o.base += q.base; o.hyu += q.hyu; o.ot += q.ot; o.n++; } return o; };
+  const typeOf = g => (g === 'PA' ? 's' : 'h');
+  const detail = (A, g) => (A && A['w' + g] != null ? {base:A['w' + g] || 0, hyu:A['h' + g] || 0, ot:A['o' + g] || 0} : null);
+  /* 단가: m보다 앞선 가장 최근 달(손익 직급별 + 같은 달 근태)로 맞춤 */
+  function unit(m, g) {
+    const ms = Object.keys(att).filter(id => id.startsWith(typeOf(g) + '-')).map(id => id.slice(2)).filter(x => x < m).sort().reverse();
+    for (const c of ms) {
+      const A = PL.actual(c), D = detail(A, g); if (!D) continue;
+      const Q = sumQ(att[`${typeOf(g)}-${c}`].people, g); if (!Q.n) continue;
+      const u = {}; for (const l of LINES) u[l] = Q[l] > 0 ? D[l] / Q[l] : null;
+      const fb = u.ot || u.base || u.hyu || 0; for (const l of LINES) if (u[l] == null) u[l] = fb;
+      return {c, u, D, Q};
+    }
+    return null;
+  }
+  /* 손익월 m 급료및수당 예측 */
+  function forecast(m) {
+    const pm = PL.shift(m, -1), P = PL.actual(pm), out = {m, g:{}, total:0, ok:false, srcs:[]};
+    const pd = g => { for (let i = 1; i <= 3; i++) { const D = detail(PL.actual(PL.shift(m, -i)), g); if (D) return {D, c:PL.shift(m, -i)}; } return null; };
+    for (const g of GS) {
+      const f = att[`${typeOf(g)}-${m}`], U = unit(m, g), prev = pd(g);
+      const people = f ? project(f).filter(x => x.g === g) : [];
+      let r;
+      if (f && people.length && U) {
+        const Q = {base:0, hyu:0, ot:0}; for (const x of people) { const q = qty(x); for (const l of LINES) Q[l] += q[l]; }
+        r = {src:'att', base:g === 'PA' ? (prev ? prev.D.base : 0) : Q.base * U.u.base, hyu:Q.hyu * U.u.hyu, ot:Q.ot * U.u.ot, Q, U, people, file:f};
+      } else if (prev) r = {src:f && !U ? 'nounit' : 'prev', base:prev.D.base, hyu:prev.D.hyu, ot:prev.D.ot, prevM:prev.c, U, people, file:f};
+      else r = {src:'none', base:0, hyu:0, ot:0, people, file:f};
+      for (const l of LINES) r[l] = Math.round(r[l]);
+      r.sum = r.base + r.hyu + r.ot; out.g[g] = r; out.total += r.sum;
+      if (r.src === 'att') out.ok = true;
+    }
+    if (!GS.some(g => out.g[g].src !== 'none')) return null;
+    out.any = out.ok;
+    return out;
+  }
+  return {G, GS, parse, save, remove, start, forecast, unit, qty, project, ids:() => Object.keys(att).sort(), file:id => att[id] || null, ready:() => ready, subscribe(f) { subs.add(f); return () => subs.delete(f); }};
+})();
+
 /* ==================== 가마감 (STEP 5) ==================== */
 /* 회사 '가마감 시뮬레이션' 시트와 같은 계산 (2026-12-15 사용자가 인사비 계산만 뺀 사본으로 구조 확인)
    - 실적: 'Store 손익 분석표-공헌이익' (.xls 내려받기 또는 복사·붙여넣기) — 전월 실적과 예측 vs 실제 비교에 씀
@@ -5336,6 +5532,9 @@ const PL = (() => {
     ['ctrlP', '관리가능이익', 0], ['fixed', '관리불능경비', 0], ['rent', '임차료', 1], ['repair', '수선비', 1], ['depr', '감가상각비', 1], ['promo', '판촉비', 1], ['royalty', '로열티', 1],
     ['opex', '점포경비', 0], ['cp', '점포공헌이익', 0], ['perf', '성과급', 0, 'x'], ['preCtrlP', '지급전관리가능이익', 0, 'x']];
   const BY_NAME = Object.fromEntries(ACC.map(a => [a[1], a[0]]));
+  /* BI '손익 월별 트렌드 현황' 형식: 직급별 인건비(PARTNERA=점장·부점장, SS/V, BARISTA)와 로열티 포함 지급수수료 */
+  const BI = {'지급수수료':'feeGross', '지급수수료(해외기술로얄티)':'royalty', '판매비와관리비':'opex'};
+  for (const [g, k] of [['PARTNERA', 'PA'], ['SS/V', 'SV'], ['BARISTA', 'BA']]) { BI[`급료및수당(${g})`] = 'w' + k; BI[`휴근수당(${g})`] = 'h' + k; BI[`연장심야수당(${g})`] = 'o' + k; }
   const NAME = Object.fromEntries(ACC.map(a => [a[0], a[1]]));
   const LABOR = ['wage', 'bonus', 'retire', 'welfare', 'edu'], OTHER = ['tel', 'tax', 'ins', 'fee', 'supply', 'util', 'ship'], FIXED = ['rent', 'repair', 'depr', 'promo', 'royalty'];
   const LEAF = ['sales', 'cGoods', 'cProd', 'cAdj'].concat(LABOR, OTHER, FIXED);
@@ -5355,18 +5554,20 @@ const PL = (() => {
   function parse(grid) {
     let h = -1, lc = -1; const mc = {};
     for (let i = 0; i < Math.min(grid.length, 30) && h < 0; i++) {
-      const r = (grid[i] || []).map(clean), li = r.findIndex(x => x.replace(/\s/g, '') === '손익항목');
+      const r = (grid[i] || []).map(clean), li = r.findIndex(x => ['손익항목', '구분'].includes(x.replace(/\s/g, '')));
       if (li >= 0 && r.some(x => /^\d{1,2}월$/.test(x))) { h = i; lc = li; r.forEach((x, c) => { const m = /^(\d{1,2})월$/.exec(x); if (m && +m[1] >= 1 && +m[1] <= 12) mc[c] = +m[1]; }); }
     }
     if (h < 0) { const e = new Error('header'); e.code = 'header'; throw e; }
-    const vals = {};
+    const vals = {}, bi = clean((grid[h] || [])[lc]).replace(/\s/g, '') === '구분', seen = new Set();
     for (let i = h + 1; i < grid.length; i++) {
-      const r = grid[i] || [], id = BY_NAME[clean(r[lc]).replace(/\s/g, '')]; if (!id) continue;
+      const r = grid[i] || [], lb = clean(r[lc]).replace(/\s/g, ''), id = (bi && BI[lb]) || BY_NAME[lb]; if (!id || seen.has(id)) continue;
+      seen.add(id);   /* 같은 이름이 두 번 나오면(상여금·퇴직급여 세부) 첫 줄이 합계 */
       for (const [c, m] of Object.entries(mc)) { const n = num(r[c]); if (n == null) continue; (vals[m] = vals[m] || {})[id] = n; }
     }
+    for (const v of Object.values(vals)) if (v.feeGross != null) { v.fee = v.feeGross - (v.royalty || 0); delete v.feeGross; }
     const months = Object.keys(vals).map(Number).filter(m => vals[m].sales > 0).sort((a, b) => a - b);
     if (!months.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
-    return {months, vals};
+    return {months, vals, kind:bi ? 'bi' : 'pl'};
   }
 
   let act = {}, gm = {}, cfg = null, ready = 0; const subs = new Set();
@@ -5382,7 +5583,7 @@ const PL = (() => {
       Data.watch('plCfg', pairs => { const d = pairs.find(([id]) => id === 'main'); cfg = d ? clone(d[1]) : null; done(); }, done);
     });
   };
-  async function saveActual(m, v, src) { const d = {m, v, src:src || '손익표', updated:Date.now()}; await Data.set('plMonth', m, d); act[m] = d; emit(); }
+  async function saveActual(m, v, src) { const d = {m, v:Object.assign({}, act[m] ? act[m].v : {}, v), src:src || '손익표', updated:Date.now()}; await Data.set('plMonth', m, d); act[m] = d; emit(); }
   async function saveMonth(m, d) { d = Object.assign(clone(d), {m, updated:Date.now()}); await Data.set('gamagam', m, d); gm[m] = d; emit(); }
   async function saveCfg(d) { d = Object.assign(clone(d), {updated:Date.now()}); await Data.set('plCfg', 'main', d); cfg = d; emit(); }
 
@@ -5424,7 +5625,7 @@ const PL = (() => {
       const r = p3.reduce((a, x) => { const v = actual(x); return a + (v[k] || 0) / v.sales; }, 0) / p3.length;
       auto[k] = R(S * r); how[k] = `${p3.length < 3 ? `직전 ${p3.length}개월만 · ` : ''}${lb3} 원가율 평균 ${pc(r, 2)} × 매출`;
     }
-    for (const k of LABOR) { auto[k] = pv(k); how[k] = '인사비 시뮬레이션 값을 조정값에 (안 넣으면 전월)'; }
+    for (const k of LABOR) { auto[k] = pv(k); how[k] = k === 'wage' ? '근태실적을 넣으면 계산 (없으면 전월)' : '전월 그대로'; }
     for (const k of ['tel', 'tax', 'ins', 'supply']) { auto[k] = pv(k); how[k] = '전월 그대로'; }
     const pr = k => (P && P.sales ? pv(k) / P.sales : 0);
     auto.fee = R(pr('fee') * S); how.fee = `전월 비율 ${pc(pr('fee'), 2)} × 매출`;
@@ -5443,6 +5644,14 @@ const PL = (() => {
     if (aop && aop.promo != null) { auto.promo = aop.promo; how.promo = 'AOP 판촉비'; } else { auto.promo = pv('promo'); how.promo = 'AOP 없음 → 전월 그대로'; }
     auto.depr = R(pv('depr') + (equip.add || 0) / 60 - (equip.end || 0) / 60); how.depr = equip.add || equip.end ? '전월 + 신규 장비 ÷ 60 − 감가 종료 장비 ÷ 60' : '전월 그대로 (신규·종료 장비 없음)';
     auto.royalty = R(S * rate.royalty); how.royalty = `매출 × ${pc(rate.royalty, 1)}`;
+    /* 인건비: 근태실적으로 급료및수당 계산되면 그 값, 상여금·퇴직급여·복리후생비는 직전 3개월 급료 대비 비율 평균 */
+    const LF = typeof Labor !== 'undefined' ? Labor.forecast(m) : null;
+    if (LF && LF.ok) {
+      auto.wage = LF.total; how.wage = '근태실적 × 직급별 단가 (아래 인건비 카드)';
+      const w3 = [3, 2, 1].map(i => shift(m, -i)).filter(x => { const a = actual(x); return a && a.wage > 0; });
+      const lw = w3.map(x => +x.slice(5) + '월').join('·');
+      for (const k of ['bonus', 'retire', 'welfare']) if (w3.length) { const r = w3.reduce((a, x) => { const v = actual(x); return a + (v[k] || 0) / v.wage; }, 0) / w3.length; auto[k] = R(auto.wage * r); how[k] = `${lw} 급료 대비 평균 ${pc(r, 1)} × 급료 예측`; }
+    }
     const fin = {}; for (const k of LEAF) fin[k] = R(fin1(k) || 0);
     const AT = totals(auto), FT = totals(fin);
     for (const k of LEAF) if (k !== 'sales' && P && use[k] !== 'adj') { const d = auto[k] - pv(k); if (Math.abs(d) >= 300000 && Math.abs(d) >= .3 * Math.abs(pv(k))) warn[k] = true; }
@@ -5451,7 +5660,7 @@ const PL = (() => {
     if (!lease) missing.push('임차 조건'); if (util == null) missing.push(`${+m.slice(5)}월 수도광열비 전사 증감`); if (!aop) missing.push(`${+m.slice(5)}월 AOP 수선비·판촉비`);
     if (dlv.on && !(ship.own || ship.baemin || ship.coupang || ship.ddang)) missing.push('딜리버리 평균 운반비');
     const laborIn = LABOR.filter(k => use[k] === 'adj' && adj[k] != null).length;
-    return {m, pm, P, A, auto:AT, fin:FT, how, warn, I, adj, use, S, salesSrc:sa.src, missing, laborIn, memo:g.memo || ''};
+    return {m, pm, P, A, auto:AT, fin:FT, how, warn, I, adj, use, S, salesSrc:sa.src, missing, laborIn, LF, memo:g.memo || ''};
   }
   return {ACC, NAME, LEAF, LABOR, PROFIT, parse, totals, start, saveActual, saveMonth, saveCfg, calc, inputs, actual, shift, mk,
     month:m => gm[m] || null, months:() => Object.keys(gm).sort(), actMonths:() => Object.keys(act).sort(), cfg:() => cfg, ready:() => ready >= 3, subscribe(f) { subs.add(f); return () => subs.delete(f); }};
@@ -5472,6 +5681,7 @@ const ClosingView = (() => {
 
   function inputCard(open) {
     return `<details class="card fd-in gm-in"${open ? ' open' : ''} id="gm-inbox"><summary><span class="sv-ch"><b>손익표 넣기</b><span class="note">'Store 손익 분석표-공헌이익' 엑셀(.xls) — 파일을 고르거나 복사해 붙여 넣어요. 전월 실적과 예측 vs 실제 비교에 써요</span></span></summary>
+      <p class="note" style="margin:0">BI '손익 월별 트렌드 현황' 엑셀도 돼요 — 직급별 급료·휴근·연장심야 금액이 같이 들어가서 인건비 단가를 맞출 때 써요.</p>
       <div class="pf-row"><button type="button" class="ibtn" data-a="file">엑셀 파일 고르기</button><input type="file" id="gm-file" accept=".xls,.xlsx,.csv,.txt,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" hidden></div>
       <textarea id="gm-paste" class="pf-paste" rows="2" spellcheck="false" aria-label="손익표 붙여넣기 칸" placeholder="엑셀에서 Ctrl+A → Ctrl+C 한 뒤 여기를 누르고 Ctrl+V"></textarea>
       <div id="gm-msg" class="pf-msg" role="status" hidden></div></details>`;
@@ -5481,7 +5691,7 @@ const ClosingView = (() => {
     if (pend.err) return `<p class="pf-bad">${esc(pend.err)}</p><div class="pf-acts"><button type="button" class="ibtn" data-a="cancel">닫기</button></div>`;
     const y = pend.year, ex = pend.months.filter(m => PL.actual(PL.mk(y, m - 1)));
     const tot = pend.months.reduce((s, m) => s + (pend.vals[m].sales || 0), 0);
-    return `<p><b>${pend.months[0]}~${pend.months[pend.months.length - 1]}월 손익</b> · ${pend.months.length}개월 · 매출액 합계 ${fm(tot)} · ${esc(pend.months.map(m => `${m}월 점포공헌이익 ${fm(pend.vals[m].cp)}`).slice(-2).join(' · '))}</p>
+    return `<p><b>${pend.months[0]}~${pend.months[pend.months.length - 1]}월 손익</b>${pend.kind === 'bi' ? ' (BI 트렌드 · 직급별 인건비 포함)' : ''} · ${pend.months.length}개월 · 매출액 합계 ${fm(tot)} · ${esc(pend.months.map(m => `${m}월 점포공헌이익 ${fm(pend.vals[m].cp)}`).slice(-2).join(' · '))}</p>
       <label class="pf-dl">연도 <select id="gm-year">${[TODAY.getFullYear() + 1, TODAY.getFullYear(), TODAY.getFullYear() - 1, TODAY.getFullYear() - 2].map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v}년</option>`).join('')}</select></label>
       ${ex.length ? `<p class="pf-warn">${ex.map(m => m + '월').join('·')}은 이미 있어요. 저장하면 새 값으로 바뀌어요.</p>` : ''}
       <div class="pf-acts"><button type="button" class="ibtn pri" data-a="psave">${y}년 ${pend.months.length}개월 저장</button><button type="button" class="ibtn" data-a="cancel">취소</button></div>`;
@@ -5499,7 +5709,7 @@ const ClosingView = (() => {
     return `<section class="sv-tiles gm-tiles">${[
       t('예상 매출', fm(F.sales), vs('sales', true)),
       t('매출총이익', fm(F.gp), `${pct(F.gp, F.sales)} · ${vs('gp', true)}`),
-      t('인건비', fm(F.labor), `${pct(F.labor, F.sales)}${c.laborIn < 5 ? ` · <i class="down">인사비 ${c.laborIn}/5 입력</i>` : ''}`),
+      t('인건비', fm(F.labor), `${pct(F.labor, F.sales)}${c.LF && c.LF.ok ? ' · 근태실적 계산' : c.laborIn < 5 ? ` · <i class="down">근태실적 넣기 전</i>` : ''}`),
       t('관리가능이익', fm(F.ctrlP), `${pct(F.ctrlP, F.sales)} · ${vs('ctrlP', true)}`),
       t('점포공헌이익', fm(F.cp), `${pct(F.cp, F.sales)} · ${vs('cp', true)}`, F.cp < 0 ? 'neg' : 'pos')
     ].join('')}</section>`;
@@ -5518,6 +5728,49 @@ const ClosingView = (() => {
       </div>
       <label class="gm-memo"><span>메모 · 조정 사유</span><textarea data-k="memo" rows="2" placeholder="예) 판촉비 AOP 대비 실제 사용 예상치로 조정">${esc(c.memo)}</textarea></label></section>`;
   }
+  /* 인건비 · 근태실적 카드 */
+  let lpend = null;
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  function laborPendHtml() {
+    if (!lpend) return '';
+    return `<ul class="fd-pl">${lpend.map(x => x.err ? `<li class="bad">${esc(x.name)}: ${esc(x.err)}</li>` : `<li class="ok">✓ ${x.f.type === 'h' ? '시급제' : '연봉제'} ${md(x.f.from)}~${md(x.f.to)} → <b>${+x.f.m.slice(5)}월 손익분</b> · ${x.f.people.length}명${x.f.last < x.f.end ? ` · ${md(x.f.last)}까지 기록` : ''}${x.f.checks.length ? ` · 점검 ${x.f.checks.length}건` : ''}${Labor.file(`${x.f.type}-${x.f.m}`) ? ' <span class="pf-warn">— 이미 있어서 바뀌어요</span>' : ''}</li>`).join('')}</ul>
+      <div class="pf-acts">${lpend.some(x => x.f) ? `<button type="button" class="ibtn pri" data-a="lsave">${lpend.filter(x => x.f).length}개 저장</button>` : ''}<button type="button" class="ibtn" data-a="lcancel">취소</button></div>`;
+  }
+  const showLPend = () => { const m = $('#gm-lmsg'); if (!m) return; m.hidden = !lpend; m.innerHTML = laborPendHtml(); };
+  function takeLabor(grid, name) {
+    lpend = lpend || [];
+    try { lpend.push({name, f:Labor.parse(grid)}); }
+    catch (e) { console.warn(e); lpend.push({name, err:e && e.code === 'header' ? "'사원·기본급·연장' 머리글을 찾지 못했어요" : e && e.code === 'dates' ? '날짜 머리글(예: 11(일))을 읽지 못했어요' : '근태실적 표를 읽지 못했어요'}); }
+    showLPend(); const b = $('#gm-lbox'); if (b) b.open = true;
+  }
+  function laborCard(c) {
+    const m = c.m, mm = +m.slice(5), pmm = +PL.shift(m, -1).slice(5), LF = c.LF, ld = new Date(+m.slice(0, 4), mm, 0).getDate();
+    const fl = t => {
+      const f = Labor.file(`${t}-${m}`), lb = t === 'h' ? '시급제' : '연봉제', per = t === 'h' ? `${pmm}/11~${mm}/10` : `${mm}/1~${mm}/${ld}`;
+      if (!f) return `<li><b>${lb}</b> ${per} 근태 — 아직 없음 <span class="note">${t === 'h' ? '수퍼바이저·바리스타' : '점장·부점장 수당'}은 전월 손익 금액으로 대신</span></li>`;
+      return `<li class="ok"><b>${lb}</b> ${md(f.from)}~${md(f.to)} · ${f.people.length}명 · ${f.last < f.end ? `${md(f.last)}까지 실적 + 남은 날 근무표` : '기간 끝까지 실적'} <button type="button" class="lnk" data-a="ldel" data-id="${t}-${m}">지우기</button></li>`;
+    };
+    const P = c.P, A = c.A, dt = (X, g, l) => (X && X['w' + g] != null ? X[(l === 'base' ? 'w' : l === 'hyu' ? 'h' : 'o') + g] : null);
+    const srcTxt = r => r.src === 'att' ? `근태 × 단가 (${+r.U.c.slice(5)}월 손익 ÷ 근태)` : r.src === 'prev' ? `${+r.prevM.slice(5)}월 손익 금액 그대로` : r.src === 'nounit' ? '단가를 맞출 지난달 근태가 없어 전월 금액' : '–';
+    const rows = LF ? Labor.GS.map(g => { const r = LF.g[g], sp = P ? ['base', 'hyu', 'ot'].reduce((a, l) => a + (dt(P, g, l) || 0), 0) : null, sa = A && A['w' + g] != null ? ['base', 'hyu', 'ot'].reduce((a, l) => a + (dt(A, g, l) || 0), 0) : null;
+      return `<tr><th scope="row"><span>${Labor.G[g]}</span><small>${esc(srcTxt(r))}${r.src === 'att' && g !== 'PA' ? ` · 시간당 ${fw(r.U.u.base)}원${r.U.u.base < ({2026:10320, 2027:10700}[+m.slice(0, 4)] || 0) ? ' — 최저임금보다 낮게 계산됨, 직급·시간 가정 확인 필요' : ''}` : ''}${r.src === 'att' && g === 'PA' ? ' · 급료는 고정' : ''}</small></th>
+        <td class="num">${fw(r.base)}</td><td class="num">${fw(r.hyu)}</td><td class="num">${fw(r.ot)}</td><td class="num gm-fin">${fw(r.sum)}</td><td class="num">${sp != null && P.wPA != null ? fw(sp) : '–'}</td>${A ? `<td class="num gm-act">${sa != null ? fw(sa) : '–'}</td>` : ''}</tr>`; }).join('') : '';
+    const ppl = LF ? Labor.GS.flatMap(g => { const r = LF.g[g]; return (r.people || []).map(x => { const q = Labor.qty(x), amt = r.src === 'att' ? (g === 'PA' ? 0 : q.base * r.U.u.base) + q.hyu * r.U.u.hyu + q.ot * r.U.u.ot : null;
+      return `<tr><th scope="row">${esc(x.name)}<small>${esc(x.grade)}${x.note ? ' · ' + esc(x.note) : ''}</small></th><td class="num">${esc(x.so)}h</td><td class="num">${x.baseDays}</td><td class="num">${x.juhu}</td><td class="num">${x.ot.toFixed(1)}</td><td class="num">${x.nt.toFixed(1)}</td><td class="num">${x.hyuH.toFixed(1)}</td><td>${x.proj ? `${x.proj.sched ? `근무표 ${x.proj.sched}일` : ''}${x.proj.avg ? `${x.proj.sched ? ' · ' : ''}평균 ${x.proj.avg}일` : ''}` : '–'}</td><td class="num">${amt != null ? fw(amt) : '–'}</td></tr>`; }); }).join('') : '';
+    const checks = ['h', 's'].flatMap(t => { const f = Labor.file(`${t}-${m}`); return f ? f.checks.map(x => Object.assign({t}, x)) : []; });
+    return `<section class="card gm-lab" aria-labelledby="gm-lt"><div class="ch"><h2 id="gm-lt">인건비 · ${mm}월 손익분 근태</h2><span class="note">시급제 ${pmm}/11~${mm}/10 · 연봉제 ${mm}/1~${mm}/${ld} 근태실적을 넣으면 급료및수당이 자동 계산돼요</span></div>
+      <ul class="gm-lf">${fl('h')}${fl('s')}</ul>
+      <details class="gm-lin" id="gm-lbox"${lpend ? ' open' : ''}><summary>근태실적 엑셀 넣기</summary>
+        <div class="pf-row"><button type="button" class="ibtn" data-a="lfile">엑셀 파일 고르기 (시급제·연봉제 같이)</button><input type="file" id="gm-lfile" multiple accept=".xlsx,.xls,.csv,.txt,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" hidden></div>
+        <textarea id="gm-lpaste" class="pf-paste" rows="2" spellcheck="false" aria-label="근태실적 붙여넣기 칸" placeholder="인트라넷 근태실적 표를 복사해 붙여 넣어도 돼요 (시급제·연봉제 하나씩)"></textarea>
+        <div id="gm-lmsg" class="pf-msg" role="status" hidden></div></details>
+      ${LF ? `<div class="pf-tw"><table class="pf-t gm-lt"><thead><tr><th>직급</th><th>급료</th><th>휴근수당</th><th>연장심야수당</th><th>급료및수당</th><th>${pmm}월 실제</th>${A ? `<th>${mm}월 실제</th>` : ''}</tr></thead><tbody>${rows}</tbody>
+        <tfoot><tr><th scope="row">합계</th><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].base, 0))}</td><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].hyu, 0))}</td><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].ot, 0))}</td><td class="num gm-fin">${fw(LF.total)}</td><td class="num">${P ? fw(P.wage) : '–'}</td>${A ? `<td class="num gm-act">${fw(A.wage)}</td>` : ''}</tr></tfoot></table></div>
+        ${!LF.ok ? `<p class="note">이 달 근태실적이 아직 없거나 단가를 맞출 지난달 자료(직급별 손익 + 같은 달 근태)가 없어서 전월 손익 금액을 보여 줘요.${P && P.wPA == null ? " 직급별 금액은 BI '손익 월별 트렌드' 엑셀을 위 '손익표 넣기'에 넣으면 생겨요." : ''}</p>` : '<p class="note">단가 = 직급별 손익 금액 ÷ 같은 달 근태 수량(급료 = 기본급 일수+주휴 × 1일 소정, 휴근 ×1.5, 연장 ×1.5 + 심야 ×0.5). 남은 날은 스케줄링 근무표로 채우고, 근무표가 없는 날은 지금까지 하루 평균으로 연장·심야만 늘려요(휴일·휴무일 근무는 근무표에 있는 것만). 상여금·퇴직급여·복리후생비는 직전 3개월 급료 대비 비율로 계산해요.</p>'}` : `<p class="note">손익 실적이 아직 없어요. 위 '손익표 넣기'에 BI '손익 월별 트렌드' 엑셀을 넣으면 직급별 금액이 생겨요.</p>`}
+      ${ppl ? `<details class="gm-lin"><summary>사람별 근태 (${LF.g.PA.people.length + LF.g.SV.people.length + LF.g.BA.people.length}명)</summary><div class="pf-tw"><table class="pf-t gm-lt"><thead><tr><th>이름</th><th>1일 소정</th><th>기본급 일수</th><th>주휴</th><th>연장(h)</th><th>심야(h)</th><th>휴근·법근(h)</th><th>남은 날</th><th>예상 금액</th></tr></thead><tbody>${ppl}</tbody></table></div><p class="note">연장·심야·기본급 일수·주휴는 파일 값(남은 날 예상 포함), 1일 소정은 파일 연장과 맞는 값으로 찾았어요.</p></details>` : ''}
+      ${checks.length ? `<details class="gm-lin gm-chk"${checks.some(x => x.kind === 'law') ? ' open' : ''}><summary>근로기준법 점검 ${checks.length}건</summary><ul>${checks.map(x => `<li class="${x.kind}"><b>${esc(x.who)}</b> ${esc(x.msg)}</li>`).join('')}</ul><p class="note">주는 월~일 기준(스케줄링과 같음)이에요. 회사 기준이 일~토면 결과가 달라질 수 있어요.</p></details>` : ''}
+    </section>`;
+  }
   function table(c) {
     const P = c.P, A = c.A, F = c.fin, AU = c.auto, S = F.sales, hasA = !!A;
     const sumHow = {cogs:'상품 + 제품 + 조정 (직전 3개월 원가율 평균)', gp:'매출액 − 매출원가', ctrl:'인건비 + 기타경비', labor:'급료및수당 ~ 교육훈련비', other:'통신비 ~ 운반비', ctrlP:'매출총이익 − 관리가능경비', fixed:'임차료 + 수선비 + 감가상각비 + 판촉비 + 로열티', opex:'관리가능경비 + 관리불능경비', cp:'관리가능이익 − 관리불능경비'};
@@ -5530,7 +5783,7 @@ const ClosingView = (() => {
         <th scope="row"><span>${esc(l)}</span>${hw ? `<small>${esc(hw)}</small>` : ''}</th>
         <td class="num">${fw(pp)}</td><td class="num pc">${pct(pp, pS)}</td>
         <td class="num${c.warn[k] ? ' gm-w' : ''}"${c.warn[k] ? ' title="전월과 차이가 커요"' : ''}>${c.warn[k] ? '<i aria-hidden="true">⚠</i>' : ''}${fw(AU[k])}</td><td class="num pc">${pct(AU[k], AU.sales)}</td>
-        <td class="gm-adj">${leaf ? `<input data-k="adj.${k}" inputmode="numeric" value="${esc(nfmt(c.adj[k]))}" placeholder="${isL && !useAdj ? '인사비 값' : ''}" aria-label="${esc(l)} 조정값">` : ''}</td>
+        <td class="gm-adj">${leaf ? `<input data-k="adj.${k}" inputmode="numeric" value="${esc(nfmt(c.adj[k]))}" aria-label="${esc(l)} 조정값">` : ''}</td>
         <td>${leaf && c.adj[k] != null ? `<button type="button" class="gm-use${useAdj ? ' on' : ''}" data-use="${k}" aria-pressed="${useAdj}" title="자동예측/조정값 바꾸기">${useAdj ? '조정값' : '자동'}</button>` : leaf ? '<span class="note">자동</span>' : ''}</td>
         <td class="num gm-fin">${fw(F[k])}</td><td class="num pc">${pct(F[k], S)}</td>
         ${dcell(k, F[k], pp)}<td class="num pc">${pp != null && pS && S ? `${(F[k] / S * 100 - pp / pS * 100) >= 0 ? '+' : '−'}${Math.abs(F[k] / S * 100 - pp / pS * 100).toFixed(1)}` : '–'}</td>
@@ -5608,7 +5861,9 @@ const ClosingView = (() => {
       <button type="button" class="ib" data-a="mnext" aria-label="다음 달">›</button><span class="note">전월 ${+c.pm.slice(5)}월 손익 기준${c.A ? ` · ${+sel.slice(5)}월 실제 손익과 비교 중` : ''}</span><span class="grow"></span>
       <button type="button" class="ibtn sm" data-a="cfg">본사 기준값</button>${PL.month(sel) ? '<button type="button" class="ibtn sm danger" data-a="del">이 달 입력 지우기</button>' : ''}</section>`;
     const miss = c.missing.length ? `<section class="card gm-miss" role="note"><b>아직 없는 값</b> ${esc(c.missing.join(' · '))} — ${!c.P ? '손익표를 넣고, ' : ''}나머지는 '본사 기준값'에서 넣어요. 없으면 전월 값으로 계산해요.</section>` : '';
-    app().innerHTML = inputCard(!hasAct) + nav + miss + tiles(c) + infoCard(c) + table(c) + history();
+    const keepL = $('#gm-lpaste') ? $('#gm-lpaste').value : '', chkOpen = app().querySelector('.gm-chk') ? app().querySelector('.gm-chk').open : null;
+    app().innerHTML = inputCard(!hasAct) + nav + miss + tiles(c) + infoCard(c) + laborCard(c) + table(c) + history();
+    $('#gm-lpaste').value = keepL; showLPend(); if (chkOpen != null && app().querySelector('.gm-chk')) app().querySelector('.gm-chk').open = chkOpen;
     $('#gm-paste').value = keepPaste; if (wasOpen || pend) $('#gm-inbox').open = true; if (histOpen && $('#gm-hist')) $('#gm-hist').open = true; showPend();
     $('#gm-sub').textContent = `${mLabel(sel)} 예상 점포공헌이익 ${fm(c.fin.cp)}`;
     if (fk) { const n = app().querySelector(`[data-k="${CSS.escape(fk)}"]`); if (n) { n.focus({preventScroll:true}); try { if (ss != null) n.setSelectionRange(ss, ss); } catch (e) { /* 무시 */ } } }
@@ -5640,11 +5895,16 @@ const ClosingView = (() => {
     if (inited) return; inited = true; PL.start();
     const a = app();
     a.addEventListener('paste', e => { if (e.target.id !== 'gm-paste') return; const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return; e.preventDefault(); take(SalesData.gridOf(t)); });
-    a.addEventListener('input', e => { if (e.target.id === 'gm-paste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; take(SalesData.gridOf(v)); } });
+    a.addEventListener('input', e => {
+      if (e.target.id === 'gm-paste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; take(SalesData.gridOf(v)); }
+      if (e.target.id === 'gm-lpaste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; takeLabor(SalesData.gridOf(v), '붙여넣기'); }
+    });
+    a.addEventListener('paste', e => { if (e.target.id !== 'gm-lpaste') return; const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return; e.preventDefault(); takeLabor(SalesData.gridOf(t), '붙여넣기'); });
     a.addEventListener('change', async e => {
       const t = e.target;
       if (t.id === 'gm-sel') { sel = t.value; render(); return; }
       if (t.id === 'gm-year' && pend) { pend.year = +t.value; showPend(); return; }
+      if (t.id === 'gm-lfile') { const fs = [...(t.files || [])]; t.value = ''; for (const f of fs) { try { takeLabor(await SalesData.gridFile(f), f.name); } catch (err) { lpend = lpend || []; lpend.push({name:f.name, err:'엑셀을 읽지 못했어요. 복사해서 붙여 넣어 주세요'}); showLPend(); } } return; }
       if (t.id === 'gm-file') { const f = t.files && t.files[0]; t.value = ''; if (!f) return; try { take(await SalesData.gridFile(f)); } catch (err) { pend = {err:`${f.name}: 엑셀을 읽지 못했어요. 복사해서 붙여 넣어 주세요.`}; showPend(); } return; }
       if (t.dataset && t.dataset.k) setField(t.dataset.k, t.value);
     });
@@ -5659,6 +5919,15 @@ const ClosingView = (() => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       switch (b.dataset.a) {
         case 'file': $('#gm-file').click(); break;
+        case 'lfile': $('#gm-lfile').click(); break;
+        case 'lcancel': lpend = null; showLPend(); break;
+        case 'lsave': {
+          const fs = (lpend || []).filter(x => x.f).map(x => x.f); if (!fs.length) break; b.disabled = true;
+          try { for (const f of fs) await Labor.save(f); lpend = null; UI.toast(`근태실적 ${fs.length}개를 저장했어요`); const tm = fs.map(f => f.m).sort().pop(); if (tm && fs.every(f => f.m !== sel)) sel = tm; render(); }
+          catch (err) { b.disabled = false; UI.toast('저장하지 못했어요. 연결을 확인해 주세요'); }
+          break;
+        }
+        case 'ldel': UI.confirm(`${esc(b.dataset.id.startsWith('h') ? '시급제' : '연봉제')} ${esc(+b.dataset.id.slice(7))}월 손익분 근태실적을 지울까요?`, () => { Labor.remove(b.dataset.id).then(() => UI.toast('지웠어요')).catch(() => UI.toast('지우지 못했어요')); }, '지우기', true); break;
         case 'cancel': pend = null; $('#gm-paste').value = ''; showPend(); break;
         case 'psave': {
           if (!pend || pend.err) break; b.disabled = true;
@@ -5673,7 +5942,8 @@ const ClosingView = (() => {
         case 'del': UI.confirm(`${esc(mLabel(sel))} 가마감 입력(매장정보·조정값·메모)을 지울까요? 손익 실적과 본사 기준값은 그대로예요.`, () => { Data.del('gamagam', sel).then(() => UI.toast('지웠어요')).catch(() => UI.toast('지우지 못했어요')); }, '지우기', true); break;
       }
     });
-    PL.subscribe(() => render());
+    PL.subscribe(() => render()); Labor.start(); Labor.subscribe(() => render());
+    if (typeof Schedule !== 'undefined') Schedule.subscribe(() => { if (on && !(document.activeElement && app().contains(document.activeElement) && document.activeElement.matches('input,textarea'))) render(); });
     if (typeof SalesKpi !== 'undefined') { SalesKpi.subscribe(() => render()); }
   }
   return {show() { on = true; init(); if (typeof SalesKpi !== 'undefined') SalesKpi.need(`${TODAY.getFullYear() - 1}-01-01`); render(); }, hide() { on = false; }, _sel:() => sel, _set:m => { sel = m; render(); }};
@@ -6546,12 +6816,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [], foodWeek = [], plMonth = [], plCfg = [], gamagam = [], memo = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); foodWeek = await Data.getAll('foodWeek'); plMonth = await Data.getAll('plMonth'); plCfg = await Data.getAll('plCfg'); gamagam = await Data.getAll('gamagam'); memo = await Data.getAll('memo'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [], foodWeek = [], plMonth = [], plCfg = [], gamagam = [], memo = [], laborAtt = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); foodWeek = await Data.getAll('foodWeek'); plMonth = await Data.getAll('plMonth'); plCfg = await Data.getAll('plCfg'); gamagam = await Data.getAll('gamagam'); memo = await Data.getAll('memo'); laborAtt = await Data.getAll('laborAtt'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d)), foodWeek:foodWeek.map(([id, d]) => Object.assign({id}, d)), plMonth:plMonth.map(([id, d]) => Object.assign({id}, d)), plCfg:plCfg.map(([id, d]) => Object.assign({id}, d)), gamagam:gamagam.map(([id, d]) => Object.assign({id}, d)), memo:memo.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d)), foodWeek:foodWeek.map(([id, d]) => Object.assign({id}, d)), plMonth:plMonth.map(([id, d]) => Object.assign({id}, d)), plCfg:plCfg.map(([id, d]) => Object.assign({id}, d)), gamagam:gamagam.map(([id, d]) => Object.assign({id}, d)), memo:memo.map(([id, d]) => Object.assign({id}, d)), laborAtt:laborAtt.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -6564,14 +6834,14 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi', 'foodWeek', 'plMonth', 'plCfg', 'gamagam', 'memo']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi', 'foodWeek', 'plMonth', 'plCfg', 'gamagam', 'memo', 'laborAtt']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
   }
   /* Claude가 만든 업데이트 파일: {app:'workspace-update', v:1, title, made, docs:{'order/chart':{…}, 'promos/<id>':{…}}} */
-  const UP_OK = /^(order|promos|promoState|calendar|calEvent|promoUsd|promoCfg|salesKpi|foodWeek|plMonth|plCfg|gamagam)\/[\w\-.~:@+]+$/;
-  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트', promoUsd:'프로모션 성과 이름 설정', promoCfg:'리저브 프로모션 품목', salesKpi:'일 매출 실적', foodWeek:'푸드 주간 자료', plMonth:'월별 손익 실적', plCfg:'가마감 본사 기준값', gamagam:'가마감 입력'};
+  const UP_OK = /^(order|promos|promoState|calendar|calEvent|promoUsd|promoCfg|salesKpi|foodWeek|plMonth|plCfg|gamagam|laborAtt)\/[\w\-.~:@+]+$/;
+  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트', promoUsd:'프로모션 성과 이름 설정', promoCfg:'리저브 프로모션 품목', salesKpi:'일 매출 실적', foodWeek:'푸드 주간 자료', plMonth:'월별 손익 실적', plCfg:'가마감 본사 기준값', gamagam:'가마감 입력', laborAtt:'근태실적'};
   function applyUpdate(text) {
     const o = parse(text); if (!o) return;
     if (o.app !== 'workspace-update' || !o.docs || typeof o.docs !== 'object') { UI.toast('업데이트 파일이 아니에요'); return; }
@@ -6580,7 +6850,7 @@ const Settings = (() => {
     const desc = ([p, d]) => { const col = p.split('/')[0]; const ex = col === 'order' && Array.isArray(d.items) ? ` · ${esc(d.name || '')} · 품목 ${d.items.length}개` : col === 'promos' ? ` · ${esc(d.name || '')}` : col === 'plMonth' ? ` · ${esc(d.m || '')}` : col === 'gamagam' ? ` · ${esc(d.m || '')}` : col === 'calEvent' ? ` · ${esc(d.title || '')} (${esc(String(d.start || '').slice(5).replace('-', '/'))}~${esc(d.end ? String(d.end).slice(5).replace('-', '/') : d.endNote || '')})` : ''; return `<li><b>${UP_NAME[col]}</b>${ex}</li>`; };
     UI.dialog({title:'업데이트 파일 적용', body:`<p style="margin:0 0 6px">${esc(o.title || 'Claude 업데이트')}${o.made ? ' · ' + esc(o.made) : ''}</p><ul style="margin:0 0 8px;padding-left:18px;display:grid;gap:4px">${ents.map(desc).join('')}</ul><p class="hint">같은 자료가 이미 있으면 이 파일 내용으로 바뀌어요.</p>`,
       buttons:[{label:'취소'}, {label:'적용', pri:true, onClick:async () => {
-        try { for (const [p, d] of ents) { const [col, id] = p.split('/'); await Data.set(col, id, d); } UI.toast('업데이트를 적용했어요'); if (ents.some(([p]) => p.startsWith('calEvent/'))) setTimeout(() => { location.hash = 'home'; }, 400); if (ents.some(([p]) => p.startsWith('order/'))) setTimeout(() => { location.hash = 'order'; }, 400); if (ents.some(([p]) => /^(plMonth|plCfg|gamagam)\//.test(p))) setTimeout(() => { location.hash = 'closing'; }, 400); }
+        try { for (const [p, d] of ents) { const [col, id] = p.split('/'); await Data.set(col, id, d); } UI.toast('업데이트를 적용했어요'); if (ents.some(([p]) => p.startsWith('calEvent/'))) setTimeout(() => { location.hash = 'home'; }, 400); if (ents.some(([p]) => p.startsWith('order/'))) setTimeout(() => { location.hash = 'order'; }, 400); if (ents.some(([p]) => /^(plMonth|plCfg|gamagam|laborAtt)\//.test(p))) setTimeout(() => { location.hash = 'closing'; }, 400); }
         catch (e) { console.error(e); UI.toast('적용하지 못했어요. 다시 시도해 주세요'); }
       }}]});
   }
@@ -6723,7 +6993,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView, FoodData, FoodAn, FoodView, PL, ClosingView};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView, FoodData, FoodAn, FoodView, PL, ClosingView, Labor};
 
 }
 </script>
