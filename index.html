@@ -5325,7 +5325,8 @@ const FoodView = (() => {
 /* ==================== 인건비 (근태실적 → 급료및수당 예측) ==================== */
 /* 2026-12-15 사용자 요청: 근태실적(연봉제·시급제)으로 인사비 계산 → 가마감 자동예측
    - 근태실적 엑셀(인트라넷): '사원(이름·사번·직급)·매장명·기본급·주휴·법근·휴근·연장·심야·날짜들', 날짜 칸 '코드\n근태명\n출근\n퇴근'
-     시급제 = 전월 11일 ~ 당월 10일 → 당월 손익 / 연봉제 = 1일 ~ 말일 → 그달 손익 (손익 휴근수당 크기로 확인)
+     시급제 = 전월 11일 ~ 당월 10일 → 당월 손익 / 연봉제 = 기본급은 고정, 수당은 전월 1일 ~ 말일 근태 → 당월 손익 (2026-12-15 사용자 확인)
+     예) 12월 가마감: 시급제 11/11~12/10, 연봉제 11/1~11/30
    - 회사 집계 규칙(12명 전원 파일 값과 일치): 근로 = 퇴근 − 출근 − 휴게(4시간30분 이상 30분, 8시간30분 이상 1시간)
      1일 소정 바리스타 5h·수퍼바이저 7h·연봉제 8h (파일의 연장과 맞는 값으로 사람마다 찾음, 중간에 바뀌면 바뀐 날짜까지)
      연장 = 날마다 소정 초과분(시급제는 휴무일근무 날 포함) · 심야 = 22~06시 · 기본급 일수 = 근무·유급휴가·법정휴일 날
@@ -5343,6 +5344,9 @@ const Labor = (() => {
   const gOf = grade => (/점장|매니저/.test(grade) ? 'PA' : /수퍼|SV|슈퍼/.test(grade) ? 'SV' : 'BA');
   const mondayKey = k => { const d = parseKey(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return key(d); };
   const fH = m => `${Math.floor(m / 60)}:${pad(Math.round(m % 60))}`;
+  const nextM = ym => { const d = new Date(+ym.slice(0, 4), +ym.slice(5), 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  /* 손익월 다시 계산 (예전 저장본은 연봉제를 같은 달로 넣었음) */
+  const norm = (id, d) => { const f = JSON.parse(JSON.stringify(d)); if (f.type === 's' && f.from) { f.m = nextM(f.from.slice(0, 7)); f.end = key(new Date(+f.from.slice(0, 4), +f.from.slice(5, 7), 0)); } f._ids = [id]; return f; };
 
   /* 날짜 머리글 'DD(요)' → 실제 날짜: 요일이 맞는 달 중 오늘과 가장 가까운 것 */
   function datesOf(hd) {
@@ -5382,9 +5386,9 @@ const Labor = (() => {
     if (!people.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
     const from = dates[0], to = dates[dates.length - 1], d0 = +from.slice(8);
     const type = people.some(p => p.g === 'PA') || d0 === 1 ? 's' : 'h';
-    const m = type === 's' ? from.slice(0, 7) : to.slice(0, 7);
+    const m = type === 's' ? nextM(from.slice(0, 7)) : to.slice(0, 7);
     let last = ''; for (const p of people) if (p.last > last) last = p.last;
-    const end = type === 's' ? key(new Date(+m.slice(0, 4), +m.slice(5), 0)) : `${m}-10`;
+    const end = type === 's' ? key(new Date(+from.slice(0, 4), +from.slice(5, 7), 0)) : `${m}-10`;
     return {type, m, from, to, last:last || from, end, people, checks};
   }
 
@@ -5467,9 +5471,18 @@ const Labor = (() => {
   let att = {}, ready = false; const subs = new Set();
   const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
   let started = false;
-  const start = () => { if (started) return; started = true; Data.ready.then(() => Data.watch('laborAtt', pairs => { const n = {}; for (const [id, d] of pairs) n[id] = JSON.parse(JSON.stringify(d)); att = n; ready = true; emit(); }, () => { ready = true; emit(); })); };
-  async function save(f) { const id = `${f.type}-${f.m}`, d = Object.assign({}, f, {updated:Date.now()}); await Data.set('laborAtt', id, d); att[id] = d; emit(); return id; }
-  async function remove(id) { await Data.del('laborAtt', id); delete att[id]; emit(); }
+  const start = () => { if (started) return; started = true; Data.ready.then(() => Data.watch('laborAtt', pairs => {
+    const n = {};
+    for (const [id, d] of pairs.sort((a, b) => (a[1].updated || 0) - (b[1].updated || 0))) { const f = norm(id, d), k = `${f.type}-${f.m}`; if (n[k]) f._ids = n[k]._ids.concat(id); n[k] = f; }
+    att = n; ready = true; emit();
+  }, () => { ready = true; emit(); })); };
+  async function save(f) {
+    const id = `${f.type}-${f.m}`, d = Object.assign({}, f, {updated:Date.now()}); delete d._ids;
+    await Data.set('laborAtt', id, d);
+    for (const old of (att[id] && att[id]._ids) || []) if (old !== id) { try { await Data.del('laborAtt', old); } catch (e) { /* 무시 */ } }
+    att[id] = Object.assign({}, d, {_ids:[id]}); emit(); return id;
+  }
+  async function remove(id) { for (const x of (att[id] && att[id]._ids) || [id]) await Data.del('laborAtt', x); delete att[id]; emit(); }
 
   /* 직급별 수량 합 */
   const sumQ = (people, g) => { const o = {base:0, hyu:0, ot:0, n:0}; for (const x of people) if (x.g === g) { const q = qty(x); o.base += q.base; o.hyu += q.hyu; o.ot += q.ot; o.n++; } return o; };
@@ -5733,7 +5746,7 @@ const ClosingView = (() => {
   const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   function laborPendHtml() {
     if (!lpend) return '';
-    return `<ul class="fd-pl">${lpend.map(x => x.err ? `<li class="bad">${esc(x.name)}: ${esc(x.err)}</li>` : `<li class="ok">✓ ${x.f.type === 'h' ? '시급제' : '연봉제'} ${md(x.f.from)}~${md(x.f.to)} → <b>${+x.f.m.slice(5)}월 손익분</b> · ${x.f.people.length}명${x.f.last < x.f.end ? ` · ${md(x.f.last)}까지 기록` : ''}${x.f.checks.length ? ` · 점검 ${x.f.checks.length}건` : ''}${Labor.file(`${x.f.type}-${x.f.m}`) ? ' <span class="pf-warn">— 이미 있어서 바뀌어요</span>' : ''}</li>`).join('')}</ul>
+    return `<ul class="fd-pl">${lpend.map(x => x.err ? `<li class="bad">${esc(x.name)}: ${esc(x.err)}</li>` : `<li class="ok">✓ ${x.f.type === 'h' ? '시급제' : '연봉제(수당)'} ${md(x.f.from)}~${md(x.f.type === 's' ? x.f.end : x.f.to)} → <b>${+x.f.m.slice(5)}월 손익분</b> · ${x.f.people.length}명${x.f.last < x.f.end ? ` · ${md(x.f.last)}까지 기록` : ''}${x.f.checks.length ? ` · 점검 ${x.f.checks.length}건` : ''}${Labor.file(`${x.f.type}-${x.f.m}`) ? ' <span class="pf-warn">— 이미 있어서 바뀌어요</span>' : ''}</li>`).join('')}</ul>
       <div class="pf-acts">${lpend.some(x => x.f) ? `<button type="button" class="ibtn pri" data-a="lsave">${lpend.filter(x => x.f).length}개 저장</button>` : ''}<button type="button" class="ibtn" data-a="lcancel">취소</button></div>`;
   }
   const showLPend = () => { const m = $('#gm-lmsg'); if (!m) return; m.hidden = !lpend; m.innerHTML = laborPendHtml(); };
@@ -5744,11 +5757,11 @@ const ClosingView = (() => {
     showLPend(); const b = $('#gm-lbox'); if (b) b.open = true;
   }
   function laborCard(c) {
-    const m = c.m, mm = +m.slice(5), pmm = +PL.shift(m, -1).slice(5), LF = c.LF, ld = new Date(+m.slice(0, 4), mm, 0).getDate();
+    const m = c.m, mm = +m.slice(5), pmm = +PL.shift(m, -1).slice(5), LF = c.LF, pld = new Date(+m.slice(0, 4), mm - 1, 0).getDate();
     const fl = t => {
-      const f = Labor.file(`${t}-${m}`), lb = t === 'h' ? '시급제' : '연봉제', per = t === 'h' ? `${pmm}/11~${mm}/10` : `${mm}/1~${mm}/${ld}`;
+      const f = Labor.file(`${t}-${m}`), lb = t === 'h' ? '시급제' : '연봉제 수당', per = t === 'h' ? `${pmm}/11~${mm}/10` : `${pmm}/1~${pmm}/${pld}`;
       if (!f) return `<li><b>${lb}</b> ${per} 근태 — 아직 없음 <span class="note">${t === 'h' ? '수퍼바이저·바리스타' : '점장·부점장 수당'}은 전월 손익 금액으로 대신</span></li>`;
-      return `<li class="ok"><b>${lb}</b> ${md(f.from)}~${md(f.to)} · ${f.people.length}명 · ${f.last < f.end ? `${md(f.last)}까지 실적 + 남은 날 근무표` : '기간 끝까지 실적'} <button type="button" class="lnk" data-a="ldel" data-id="${t}-${m}">지우기</button></li>`;
+      return `<li class="ok"><b>${lb}</b> ${md(f.from)}~${md(f.end)} · ${f.people.length}명 · ${f.last < f.end ? `${md(f.last)}까지 실적 + 남은 날 근무표` : '기간 끝까지 실적'} <button type="button" class="lnk" data-a="ldel" data-id="${t}-${m}">지우기</button></li>`;
     };
     const P = c.P, A = c.A, dt = (X, g, l) => (X && X['w' + g] != null ? X[(l === 'base' ? 'w' : l === 'hyu' ? 'h' : 'o') + g] : null);
     const srcTxt = r => r.src === 'att' ? `근태 × 단가 (${+r.U.c.slice(5)}월 손익 ÷ 근태)` : r.src === 'prev' ? `${+r.prevM.slice(5)}월 손익 금액 그대로` : r.src === 'nounit' ? '단가를 맞출 지난달 근태가 없어 전월 금액' : '–';
@@ -5758,7 +5771,7 @@ const ClosingView = (() => {
     const ppl = LF ? Labor.GS.flatMap(g => { const r = LF.g[g]; return (r.people || []).map(x => { const q = Labor.qty(x), amt = r.src === 'att' ? (g === 'PA' ? 0 : q.base * r.U.u.base) + q.hyu * r.U.u.hyu + q.ot * r.U.u.ot : null;
       return `<tr><th scope="row">${esc(x.name)}<small>${esc(x.grade)}${x.note ? ' · ' + esc(x.note) : ''}</small></th><td class="num">${esc(x.so)}h</td><td class="num">${x.baseDays}</td><td class="num">${x.juhu}</td><td class="num">${x.ot.toFixed(1)}</td><td class="num">${x.nt.toFixed(1)}</td><td class="num">${x.hyuH.toFixed(1)}</td><td>${x.proj ? `${x.proj.sched ? `근무표 ${x.proj.sched}일` : ''}${x.proj.avg ? `${x.proj.sched ? ' · ' : ''}평균 ${x.proj.avg}일` : ''}` : '–'}</td><td class="num">${amt != null ? fw(amt) : '–'}</td></tr>`; }); }).join('') : '';
     const checks = ['h', 's'].flatMap(t => { const f = Labor.file(`${t}-${m}`); return f ? f.checks.map(x => Object.assign({t}, x)) : []; });
-    return `<section class="card gm-lab" aria-labelledby="gm-lt"><div class="ch"><h2 id="gm-lt">인건비 · ${mm}월 손익분 근태</h2><span class="note">시급제 ${pmm}/11~${mm}/10 · 연봉제 ${mm}/1~${mm}/${ld} 근태실적을 넣으면 급료및수당이 자동 계산돼요</span></div>
+    return `<section class="card gm-lab" aria-labelledby="gm-lt"><div class="ch"><h2 id="gm-lt">인건비 · ${mm}월 손익분 근태</h2><span class="note">시급제 ${pmm}/11~${mm}/10 · 연봉제 ${pmm}/1~${pmm}/${pld}(수당, 기본급은 고정) 근태실적을 넣으면 급료및수당이 자동 계산돼요</span></div>
       <ul class="gm-lf">${fl('h')}${fl('s')}</ul>
       <details class="gm-lin" id="gm-lbox"${lpend ? ' open' : ''}><summary>근태실적 엑셀 넣기</summary>
         <div class="pf-row"><button type="button" class="ibtn" data-a="lfile">엑셀 파일 고르기 (시급제·연봉제 같이)</button><input type="file" id="gm-lfile" multiple accept=".xlsx,.xls,.csv,.txt,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" hidden></div>
