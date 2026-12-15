@@ -5710,9 +5710,11 @@ const ClosingView = (() => {
       <div class="pf-acts"><button type="button" class="ibtn pri" data-a="psave">${y}년 ${pend.months.length}개월 저장</button><button type="button" class="ibtn" data-a="cancel">취소</button></div>`;
   }
   const showPend = () => { const m = $('#gm-msg'); if (!m) return; m.hidden = !pend; m.innerHTML = pendHtml(); };
-  function take(grid) {
+  function take(grid, fromLabor) {
     try { const r = PL.parse(grid); pend = Object.assign(r, {year:TODAY.getMonth() === 0 && r.months.includes(12) ? TODAY.getFullYear() - 1 : TODAY.getFullYear()}); }
-    catch (e) { console.warn(e); pend = {err:e && e.code === 'header' ? "'손익항목'과 '1월~12월' 머리글을 찾지 못했어요. 표 전체(머리글 포함)를 복사해 주세요." : e && e.code === 'empty' ? '매출액이 있는 달을 찾지 못했어요.' : '엑셀을 읽지 못했어요. 복사해서 붙여 넣어 주세요.'}; }
+    catch (e) {
+      if (!fromLabor && e && e.code === 'header') { try { Labor.parse(grid); takeLabor(grid, '손익표 칸에 넣은 파일'); UI.toast('근태실적이라서 아래 인건비 카드로 옮겼어요'); return; } catch (x) { /* 근태실적도 아님 */ } }
+      console.warn(e); pend = {err:e && e.code === 'header' ? "'손익항목'과 '1월~12월' 머리글을 찾지 못했어요. 표 전체(머리글 포함)를 복사해 주세요." : e && e.code === 'empty' ? '매출액이 있는 달을 찾지 못했어요.' : '엑셀을 읽지 못했어요. 복사해서 붙여 넣어 주세요.'}; }
     showPend(); const b = $('#gm-inbox'); if (b) b.open = true;
   }
 
@@ -5746,21 +5748,27 @@ const ClosingView = (() => {
   const md = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   function laborPendHtml() {
     if (!lpend) return '';
-    return `<ul class="fd-pl">${lpend.map(x => x.err ? `<li class="bad">${esc(x.name)}: ${esc(x.err)}</li>` : `<li class="ok">✓ ${x.f.type === 'h' ? '시급제' : '연봉제(수당)'} ${md(x.f.from)}~${md(x.f.type === 's' ? x.f.end : x.f.to)} → <b>${+x.f.m.slice(5)}월 손익분</b> · ${x.f.people.length}명${x.f.last < x.f.end ? ` · ${md(x.f.last)}까지 기록` : ''}${x.f.checks.length ? ` · 점검 ${x.f.checks.length}건` : ''}${Labor.file(`${x.f.type}-${x.f.m}`) ? ' <span class="pf-warn">— 이미 있어서 바뀌어요</span>' : ''}</li>`).join('')}</ul>
+    const sm = +sel.slice(5), pm = +PL.shift(sel, -1).slice(5);
+    const same = f => { const o = Labor.file(`${f.type}-${f.m}`); if (!o) return null; const sig = x => JSON.stringify([x.from, x.last, x.people.map(y => [y.name, y.baseDays, y.juhu, y.hyu, y.ot, y.nt])]); return sig(o) === sig(f) ? 'same' : 'diff'; };
+    return `<ul class="fd-pl">${lpend.map(x => { if (x.err) return `<li class="bad">${esc(x.name)}: ${esc(x.err)}</li>`; const f = x.f, sm2 = same(f);
+      return `<li class="ok">✓ ${f.type === 'h' ? '시급제' : '연봉제(수당)'} ${md(f.from)}~${md(f.type === 's' ? f.end : f.to)} → <b>${+f.m.slice(5)}월 손익분</b> · ${f.people.length}명${f.last < f.end ? ` · ${md(f.last)}까지 기록` : ''}${f.checks.length ? ` · 점검 ${f.checks.length}건` : ''}
+        ${f.m !== sel ? `<br><span class="pf-warn">지금 보는 ${sm}월이 아니라 ${+f.m.slice(5)}월 손익분이에요. ${sm}월분 ${f.type === 'h' ? `시급제는 ${pm}/11~${sm}/10` : `연봉제는 ${pm}/1~${pm}/말일`} 근태예요${sm2 === 'same' ? ' — 이미 넣은 파일과 내용이 같아요' : ''}</span>` : sm2 === 'same' ? ' <span class="pf-warn">— 이미 넣은 것과 같은 내용</span>' : sm2 ? ' <span class="pf-warn">— 이미 있어서 바뀌어요</span>' : ''}</li>`; }).join('')}</ul>
       <div class="pf-acts">${lpend.some(x => x.f) ? `<button type="button" class="ibtn pri" data-a="lsave">${lpend.filter(x => x.f).length}개 저장</button>` : ''}<button type="button" class="ibtn" data-a="lcancel">취소</button></div>`;
   }
   const showLPend = () => { const m = $('#gm-lmsg'); if (!m) return; m.hidden = !lpend; m.innerHTML = laborPendHtml(); };
   function takeLabor(grid, name) {
     lpend = lpend || [];
     try { lpend.push({name, f:Labor.parse(grid)}); }
-    catch (e) { console.warn(e); lpend.push({name, err:e && e.code === 'header' ? "'사원·기본급·연장' 머리글을 찾지 못했어요" : e && e.code === 'dates' ? '날짜 머리글(예: 11(일))을 읽지 못했어요' : '근태실적 표를 읽지 못했어요'}); }
+    catch (e) {
+      if (e && e.code === 'header') { try { PL.parse(grid); lpend = lpend.length ? lpend : null; showLPend(); take(grid, true); UI.toast('손익표라서 위 손익표 넣기로 옮겼어요'); return; } catch (x) { /* 손익표도 아님 */ } }
+      console.warn(e); lpend.push({name, err:e && e.code === 'header' ? "'사원·기본급·연장' 머리글을 찾지 못했어요" : e && e.code === 'dates' ? '날짜 머리글(예: 11(일))을 읽지 못했어요' : '근태실적 표를 읽지 못했어요'}); }
     showLPend(); const b = $('#gm-lbox'); if (b) b.open = true;
   }
   function laborCard(c) {
     const m = c.m, mm = +m.slice(5), pmm = +PL.shift(m, -1).slice(5), LF = c.LF, pld = new Date(+m.slice(0, 4), mm - 1, 0).getDate();
     const fl = t => {
       const f = Labor.file(`${t}-${m}`), lb = t === 'h' ? '시급제' : '연봉제 수당', per = t === 'h' ? `${pmm}/11~${mm}/10` : `${pmm}/1~${pmm}/${pld}`;
-      if (!f) return `<li><b>${lb}</b> ${per} 근태 — 아직 없음 <span class="note">${t === 'h' ? '수퍼바이저·바리스타' : '점장·부점장 수당'}은 전월 손익 금액으로 대신</span></li>`;
+      if (!f) return `<li><b>${lb}</b> ${per} 근태 — 아직 없음 <span class="note">${t === 'h' ? '수퍼바이저·바리스타는' : '점장·부점장 수당은'} 전월 손익 금액으로 대신</span></li>`;
       return `<li class="ok"><b>${lb}</b> ${md(f.from)}~${md(f.end)} · ${f.people.length}명 · ${f.last < f.end ? `${md(f.last)}까지 실적 + 남은 날 근무표` : '기간 끝까지 실적'} <button type="button" class="lnk" data-a="ldel" data-id="${t}-${m}">지우기</button></li>`;
     };
     const P = c.P, A = c.A, dt = (X, g, l) => (X && X['w' + g] != null ? X[(l === 'base' ? 'w' : l === 'hyu' ? 'h' : 'o') + g] : null);
@@ -5777,9 +5785,10 @@ const ClosingView = (() => {
         <div class="pf-row"><button type="button" class="ibtn" data-a="lfile">엑셀 파일 고르기 (시급제·연봉제 같이)</button><input type="file" id="gm-lfile" multiple accept=".xlsx,.xls,.csv,.txt,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain" hidden></div>
         <textarea id="gm-lpaste" class="pf-paste" rows="2" spellcheck="false" aria-label="근태실적 붙여넣기 칸" placeholder="인트라넷 근태실적 표를 복사해 붙여 넣어도 돼요 (시급제·연봉제 하나씩)"></textarea>
         <div id="gm-lmsg" class="pf-msg" role="status" hidden></div></details>
+      ${!LF ? `<p class="note">인건비를 계산하려면 단가를 맞출 자료가 필요해요: <b>직급별 손익(BI '손익 월별 트렌드')</b>과 <b>지난달 손익분 근태실적</b>. Claude가 만든 '인건비 기본자료' 업데이트 파일을 설정 › 데이터 관리에서 적용하면 한 번에 들어가요.</p>` : ''}
       ${LF ? `<div class="pf-tw"><table class="pf-t gm-lt"><thead><tr><th>직급</th><th>급료</th><th>휴근수당</th><th>연장심야수당</th><th>급료및수당</th><th>${pmm}월 실제</th>${A ? `<th>${mm}월 실제</th>` : ''}</tr></thead><tbody>${rows}</tbody>
         <tfoot><tr><th scope="row">합계</th><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].base, 0))}</td><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].hyu, 0))}</td><td class="num">${fw(Labor.GS.reduce((a, g) => a + LF.g[g].ot, 0))}</td><td class="num gm-fin">${fw(LF.total)}</td><td class="num">${P ? fw(P.wage) : '–'}</td>${A ? `<td class="num gm-act">${fw(A.wage)}</td>` : ''}</tr></tfoot></table></div>
-        ${!LF.ok ? `<p class="note">이 달 근태실적이 아직 없거나 단가를 맞출 지난달 자료(직급별 손익 + 같은 달 근태)가 없어서 전월 손익 금액을 보여 줘요.${P && P.wPA == null ? " 직급별 금액은 BI '손익 월별 트렌드' 엑셀을 위 '손익표 넣기'에 넣으면 생겨요." : ''}</p>` : '<p class="note">단가 = 직급별 손익 금액 ÷ 같은 달 근태 수량(급료 = 기본급 일수+주휴 × 1일 소정, 휴근 ×1.5, 연장 ×1.5 + 심야 ×0.5). 남은 날은 스케줄링 근무표로 채우고, 근무표가 없는 날은 지금까지 하루 평균으로 연장·심야만 늘려요(휴일·휴무일 근무는 근무표에 있는 것만). 상여금·퇴직급여·복리후생비는 직전 3개월 급료 대비 비율로 계산해요.</p>'}` : `<p class="note">손익 실적이 아직 없어요. 위 '손익표 넣기'에 BI '손익 월별 트렌드' 엑셀을 넣으면 직급별 금액이 생겨요.</p>`}
+        ${!LF.ok ? `<p class="note">이 달 근태실적이 아직 없거나 단가를 맞출 지난달 자료가 없어서 전월 손익 금액을 보여 줘요. 단가에는 <b>직급별 손익(BI '손익 월별 트렌드')</b>과 <b>지난달 손익분 근태실적</b>이 둘 다 있어야 해요${P && P.wPA == null ? ' — 지금은 직급별 손익이 없어요' : ''}. Claude가 만든 '인건비 기본자료' 업데이트 파일을 설정 › 데이터 관리에서 적용하면 한 번에 들어가요.</p>` : '<p class="note">단가 = 직급별 손익 금액 ÷ 같은 달 근태 수량(급료 = 기본급 일수+주휴 × 1일 소정, 휴근 ×1.5, 연장 ×1.5 + 심야 ×0.5). 남은 날은 스케줄링 근무표로 채우고, 근무표가 없는 날은 지금까지 하루 평균으로 연장·심야만 늘려요(휴일·휴무일 근무는 근무표에 있는 것만). 상여금·퇴직급여·복리후생비는 직전 3개월 급료 대비 비율로 계산해요.</p>'}` : ''}
       ${ppl ? `<details class="gm-lin"><summary>사람별 근태 (${LF.g.PA.people.length + LF.g.SV.people.length + LF.g.BA.people.length}명)</summary><div class="pf-tw"><table class="pf-t gm-lt"><thead><tr><th>이름</th><th>1일 소정</th><th>기본급 일수</th><th>주휴</th><th>연장(h)</th><th>심야(h)</th><th>휴근·법근(h)</th><th>남은 날</th><th>예상 금액</th></tr></thead><tbody>${ppl}</tbody></table></div><p class="note">연장·심야·기본급 일수·주휴는 파일 값(남은 날 예상 포함), 1일 소정은 파일 연장과 맞는 값으로 찾았어요.</p></details>` : ''}
       ${checks.length ? `<details class="gm-lin gm-chk"${checks.some(x => x.kind === 'law') ? ' open' : ''}><summary>근로기준법 점검 ${checks.length}건</summary><ul>${checks.map(x => `<li class="${x.kind}"><b>${esc(x.who)}</b> ${esc(x.msg)}</li>`).join('')}</ul><p class="note">주는 월~일 기준(스케줄링과 같음)이에요. 회사 기준이 일~토면 결과가 달라질 수 있어요.</p></details>` : ''}
     </section>`;
