@@ -1154,6 +1154,14 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .pf-t tr.hit b,.hit b{color:var(--ink)}
 .pf-t tr.on th,.pf-t tr.on td{background:color-mix(in srgb,var(--mint) 60%,transparent)}
 .pf-on{color:var(--green);font-size:12px}
+.pf-t thead th.ck + th{text-align:left}
+.pf-t th.ck,.pf-t td.ck{width:30px;padding-right:2px;text-align:center;cursor:pointer}
+.pf-t .ck input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;vertical-align:middle;margin:0}
+.pf-t tr.off th[scope=row],.pf-t tr.off td:not(.ck){opacity:.42}
+.pf-man{font-style:normal;font-size:11px;font-weight:700;color:var(--green);background:var(--mint);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.pf-xdel{margin-top:6px}
+.pf-xa{grid-template-columns:1fr 1fr}
+.pf-xa select{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
 .pf-miss{margin:0}
 .pf-rline{margin:0;font-size:14px}
 .pf-rd summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--green)}
@@ -3566,19 +3574,25 @@ const Perf = (() => {
 
   const promosOn = k => Promo.list().filter(p => p.start <= k && k <= p.end).sort((a, b) => a.start.localeCompare(b.start));
   function items(p) {
-    const u = p.usd || {}, ov = usd[p.id] || {}, al = ov.alias || {}, fs = ov.foodShort || {};
+    const u = p.usd || {}, ov = usd[p.id] || {}, al = ov.alias || {}, fs = ov.foodShort || {}, off = ov.off || {};
     const dm = {}; (p.drinks || []).forEach(d => { if (d && d.mark) dm[d.mark] = d; });
     const drinks = (u.drinks || []).map(m => {
       const d = dm[m] || {name:m}, keys = new Set([normDrink(d.name), ...(al[m] || []).map(normDrink)]); keys.delete('');
-      return {key:m, label:m, name:d.name, keys, extra:al[m] || []};
+      return {key:m, label:m, name:d.name, keys, extra:al[m] || [], off:!!off['d:' + m]};
     });
     /* '(미니홀)'처럼 끝에 붙은 괄호는 엑셀에 없을 수 있어 빼고도 찾음 — 빼면 다른 푸드와 같아지는 경우(레드/화이트)는 제외 */
     const strip = f => normFood(String(f).replace(/\s*\([^)]*\)\s*$/, ''));
     const cnt = {}; (u.foods || []).forEach(f => { const k = strip(f); cnt[k] = (cnt[k] || 0) + 1; });
     const foods = (u.foods || []).map(f => {
       const keys = new Set([normFood(f), ...(al[f] || []).map(normFood)]), st = strip(f); if (cnt[st] === 1) keys.add(st); keys.delete('');
-      return {key:f, label:String(fs[f] || '').trim() || f, name:f, keys, extra:al[f] || [], short:String(fs[f] || '').trim()};
+      return {key:f, label:String(fs[f] || '').trim() || f, name:f, keys, extra:al[f] || [], short:String(fs[f] || '').trim(), off:!!off['f:' + f]};
     });
+    /* 직접 추가한 품목 (프로모션이 아닌 음료·푸드) — 표와 공유 문구 맨 뒤에 붙음 */
+    for (const x of Array.isArray(ov.extra) ? ov.extra : []) {
+      if (!x || !x.id || !x.name) continue;
+      const k = '+' + x.id, d = x.kind === 'f', key0 = d ? normFood(x.name) : normDrink(x.name);
+      (d ? foods : drinks).push({key:k, label:String(x.label || '').trim() || x.name, name:x.name, keys:new Set(key0 ? [key0] : []), extra:[], off:!!off[(d ? 'f:' : 'd:') + k], manual:x.id});
+    }
     return {drinks, foods};
   }
   /* 날짜 하루치 계산. 품목 줄의 이름 정리는 한 번만 */
@@ -3602,13 +3616,18 @@ const Perf = (() => {
   function share(c) {
     const on = c.reserve.filter(x => x.on);
     const out = [`R_${c.R.q}${on.length ? '(' + on.map(x => x.label + x.q).join(' ') + ')' : ''}`];
-    if (c.drinks.length) out.push('프로모션 음료 USD : ' + c.drinks.map(d => `${d.label} ${d.q}`).join(' / '));
-    if (c.foods.length) out.push('프로모션 푸드 USD : ' + c.foods.map(d => `${d.label} ${d.q}`).join(' / '));
+    const ds = c.drinks.filter(x => !x.off), fs = c.foods.filter(x => !x.off);
+    if (ds.length) out.push('프로모션 음료 USD : ' + ds.map(d => `${d.label} ${d.q}`).join(' / '));
+    if (fs.length) out.push('프로모션 푸드 USD : ' + fs.map(d => `${d.label} ${d.q}`).join(' / '));
     return out.join('\n');
   }
   const setUsd = (id, patch) => { const n = Object.assign(copy(usd[id]), patch, {updated:Date.now()}); usd[id] = n; emit(); return Data.set('promoUsd', id, n); };
+  /* 공유 문구에서 뺄 품목: off{'d:마킹명'|'f:푸드 이름'|'d:+id': true} */
+  const setOff = (id, ks, val) => { const o = copy(usd[id]).off || {}; for (const k of ks) { if (val) o[k] = true; else delete o[k]; } return setUsd(id, {off:o}); };
+  const addExtra = (id, x) => { const cur = copy(usd[id]), list = Array.isArray(cur.extra) ? cur.extra : []; list.push(x); return setUsd(id, {extra:list}); };
+  const removeExtra = (id, xid) => { const cur = copy(usd[id]), list = (Array.isArray(cur.extra) ? cur.extra : []).filter(x => x.id !== xid), o = cur.off || {}; delete o['d:+' + xid]; delete o['f:+' + xid]; return setUsd(id, {extra:list, off:o}); };
   const setReserve = list => { const n = Object.assign(copy(cfg), {reserve:list, updated:Date.now()}); cfg = n; emit(); return Data.set('promoCfg', 'main', n); };
-  return {calc, share, items, promosOn, baseName, splitList, setUsd, setReserve, reserve:() => cfg.reserve || [], subscribe(f) { subs.add(f); return () => subs.delete(f); }};
+  return {calc, share, items, promosOn, baseName, normDrink, normFood, splitList, setUsd, setOff, addExtra, removeExtra, setReserve, reserve:() => cfg.reserve || [], subscribe(f) { subs.add(f); return () => subs.delete(f); }};
 })();
 
 const PerfView = (() => {
@@ -3680,15 +3699,17 @@ const PerfView = (() => {
     const body = list.map(x => {
       const s = statsFast(kind, x.key, c.date, promo), id = kind + ':' + x.key, op = !!open[id];
       const dl = s.avg == null || Math.abs(x.q - s.avg) < .05 ? '' : x.q - s.avg;
-      return `<tr class="${x.q ? '' : 'zero'}${op ? ' op' : ''}" data-x="${esc(id)}" tabindex="0" aria-expanded="${op}">
-        <th scope="row"><span class="pf-mk">${esc(x.label)}</span>${x.label !== x.name ? `<small>${esc(x.name)}</small>` : ''}</th>
+      return `<tr class="${x.q ? '' : 'zero'}${op ? ' op' : ''}${x.off ? ' off' : ''}" data-x="${esc(id)}" tabindex="0" aria-expanded="${op}">
+        <td class="ck"><input type="checkbox" data-ck="${esc(id)}" data-p="${esc(x.promo)}"${x.off ? '' : ' checked'} aria-label="${esc(x.label)} 공유 문구에 넣기"></td>
+        <th scope="row"><span class="pf-mk">${esc(x.label)}</span>${x.manual ? '<em class="pf-man">직접 추가</em>' : ''}${x.label !== x.name ? `<small>${esc(x.name)}</small>` : ''}</th>
         <td class="num q">${x.q}</td><td class="num">${s.prev == null ? '–' : s.prev}</td>
         <td class="num">${s.avg == null ? '–' : n1(s.avg)}${dl === '' ? '' : `<i class="${dl >= 0 ? 'up' : 'down'}">${dl >= 0 ? '▲' : '▼'}${n1(Math.abs(dl))}</i>`}</td>
         <td class="num">${s.cum == null ? '–' : s.cum.toLocaleString()}</td></tr>
-        ${op ? `<tr class="hit"><td colspan="5">${x.hits.length ? x.hits.map(h => `<span>${esc(h.name)} <b>${h.qty}</b></span>`).join('') : '<span class="note">이 날 엑셀에서 찾은 줄이 없어요 — 안 팔렸거나 엑셀 이름이 달라요</span>'}</td></tr>` : ''}`;
+        ${op ? `<tr class="hit"><td colspan="6">${x.hits.length ? x.hits.map(h => `<span>${esc(h.name)} <b>${h.qty}</b></span>`).join('') : '<span class="note">이 날 엑셀에서 찾은 줄이 없어요 — 안 팔렸거나 엑셀 이름이 달라요</span>'}${x.manual ? `<button type="button" class="ibtn sm danger pf-xdel" data-a="xdel" data-p="${esc(x.promo)}" data-id="${esc(x.manual)}">목록에서 빼기</button>` : ''}</td></tr>` : ''}`;
     }).join('');
-    const miss = list.filter(x => !x.hits.length).map(x => x.label);
-    return `<div class="pf-tw"><table class="pf-t"><thead><tr><th scope="col">${isD ? '마킹명' : '공유 이름'}</th><th scope="col">${esc(md(parseKey(c.date)))}</th><th scope="col">전일</th><th scope="col">7일 평균</th><th scope="col">누적${cn ? ` <small>${cn}일</small>` : ''}</th></tr></thead><tbody>${body}</tbody></table></div>
+    const miss = list.filter(x => !x.hits.length).map(x => x.label), nOn = list.filter(x => !x.off).length;
+    const all = `<input type="checkbox" data-ckall="${kind}"${nOn === list.length ? ' checked' : ''}${nOn && nOn < list.length ? ' data-mixed="1"' : ''} aria-label="${isD ? '음료' : '푸드'} 전체 공유 문구에 넣기">`;
+    return `<div class="pf-tw"><table class="pf-t"><thead><tr><th scope="col" class="ck">${list.length ? all : ''}</th><th scope="col">${isD ? '마킹명' : '공유 이름'}</th><th scope="col">${esc(md(parseKey(c.date)))}</th><th scope="col">전일</th><th scope="col">7일 평균</th><th scope="col">누적${cn ? ` <small>${cn}일</small>` : ''}</th></tr></thead><tbody>${body}</tbody></table></div>
       ${miss.length ? `<p class="note pf-miss">엑셀에 없던 품목: ${esc(miss.join(', '))} — 안 팔렸거나 엑셀 이름이 달라요. 이름이 다르면 '이름·연결 설정'에서 엑셀 이름을 추가해 주세요.</p>` : ''}`;
   }
 
@@ -3715,10 +3736,10 @@ const PerfView = (() => {
       const rs = statsFast('R', 'R', sel, promo);
       res = `<section class="card pf-share" aria-labelledby="pf-sh-h"><div class="ch"><h2 id="pf-sh-h">공유 문구 · ${esc(dk(sel))}</h2><button type="button" class="ibtn pri" data-a="copy">복사</button></div>
           <pre id="pf-txt" class="pf-pre">${esc(txt)}</pre>
-          <p class="note">${on7.length ? `리저브 ${esc(on7.map(x => x.label).join('·'))}는 런칭 후 7일이라 괄호로 붙였어요.` : '리저브 프로모션 품목은 런칭일부터 7일 동안 R 뒤에 괄호로 붙어요.'} 0잔도 적어요.</p></section>
+          <p class="note">아래 표에서 체크한 품목만 들어가요. ${on7.length ? `리저브 ${esc(on7.map(x => x.label).join('·'))}는 런칭 후 7일이라 괄호로 붙였어요.` : '리저브 프로모션 품목은 런칭일부터 7일 동안 R 뒤에 괄호로 붙어요.'} 0잔도 적어요.</p></section>
         <div class="pf-grid">
-          ${c.drinks.length ? `<section class="card" aria-labelledby="pf-dh"><div class="ch"><h2 id="pf-dh">음료 USD</h2><span class="badge">${c.drinks.reduce((s, x) => s + x.q, 0)}잔</span></div>${table('d', c.drinks, c, promo)}</section>` : ''}
-          ${c.foods.length ? `<section class="card" aria-labelledby="pf-fh"><div class="ch"><h2 id="pf-fh">푸드 USD</h2><span class="badge">${c.foods.reduce((s, x) => s + x.q, 0)}개</span></div>${table('f', c.foods, c, promo)}</section>` : ''}
+          ${c.promos.length ? `<section class="card" aria-labelledby="pf-dh"><div class="ch"><h2 id="pf-dh">음료 USD</h2><span class="badge">${c.drinks.filter(x => !x.off).reduce((s, x) => s + x.q, 0)}잔</span><span class="note">공유 ${c.drinks.filter(x => !x.off).length}/${c.drinks.length}</span><span class="grow"></span><button type="button" class="ibtn sm" data-a="xadd" data-k="d">+ 음료 추가</button></div>${table('d', c.drinks, c, promo)}</section>` : ''}
+          ${c.promos.length ? `<section class="card" aria-labelledby="pf-fh"><div class="ch"><h2 id="pf-fh">푸드 USD</h2><span class="badge">${c.foods.filter(x => !x.off).reduce((s, x) => s + x.q, 0)}개</span><span class="note">공유 ${c.foods.filter(x => !x.off).length}/${c.foods.length}</span><span class="grow"></span><button type="button" class="ibtn sm" data-a="xadd" data-k="f">+ 푸드 추가</button></div>${table('f', c.foods, c, promo)}</section>` : ''}
           ${!c.promos.length ? `<section class="card"><p class="note">${esc(dk(sel))}에 진행 중인 프로모션이 없어서 리저브만 셌어요.</p></section>` : ''}
         </div>
         <section class="card" aria-labelledby="pf-rh"><div class="ch"><h2 id="pf-rh">리저브</h2><span class="badge">${c.R.q}잔</span><span class="grow"></span><button type="button" class="ibtn sm" data-a="rsv">리저브 품목 설정</button></div>
@@ -3729,7 +3750,11 @@ const PerfView = (() => {
           <details class="pf-rd"><summary>R/ 음료 ${c.R.hits.length}줄 보기</summary><div class="hit">${c.R.hits.map(h => `<span>${esc(h.name)} <b>${h.qty}</b></span>`).join('')}</div></details>
         </section>`;
     }
+    /* 다시 그려도 보고 있던 칸(체크박스·표 줄·입력칸)에 초점 유지 */
+    const ae = document.activeElement, fk = ae && app().contains(ae) ? (ae.dataset.ck ? `[data-ck="${CSS.escape(ae.dataset.ck)}"]` : ae.dataset.ckall ? `[data-ckall="${ae.dataset.ckall}"]` : ae.dataset.x ? `tr[data-x="${CSS.escape(ae.dataset.x)}"]` : ae.id ? '#' + CSS.escape(ae.id) : null) : null;
     app().innerHTML = inputCard() + nav + res;
+    app().querySelectorAll('[data-mixed]').forEach(i => { i.indeterminate = true; });
+    if (fk) { const n = app().querySelector(fk); if (n) n.focus({preventScroll:true}); }
     if (keepDate) $('#pf-date').value = keepDate;
     $('#pf-paste').value = keepPaste; showPend();
   }
@@ -3742,16 +3767,45 @@ const PerfView = (() => {
       <p class="note" style="margin:0 0 10px">엑셀 이름이 프로모션 이름과 달라서 못 찾는 품목은 '추가 엑셀 이름'에 넣어 주세요 (여러 개는 쉼표로). 사이즈·아이스·디카페인·블론드·제로시럽은 알아서 합쳐요.</p>
       ${ps.map(p => { const it = Perf.items(p); return `<h3 class="pf-dh">${esc(p.name)}</h3>
         <div class="pf-tw"><table class="pf-t pf-ed"><thead><tr><th>음료</th><th>추가 엑셀 이름</th></tr></thead><tbody>
-          ${it.drinks.map(d => `<tr><th scope="row"><span class="pf-mk">${esc(d.label)}</span><small>${esc(d.name)}</small></th><td><input data-p="${esc(p.id)}" data-al="${esc(d.key)}" list="pf-dl" value="${esc(d.extra.join(', '))}" aria-label="${esc(d.label)} 추가 엑셀 이름"></td></tr>`).join('')}
+          ${it.drinks.filter(d => !d.manual).map(d => `<tr><th scope="row"><span class="pf-mk">${esc(d.label)}</span><small>${esc(d.name)}</small></th><td><input data-p="${esc(p.id)}" data-al="${esc(d.key)}" list="pf-dl" value="${esc(d.extra.join(', '))}" aria-label="${esc(d.label)} 추가 엑셀 이름"></td></tr>`).join('')}
         </tbody></table></div>
         <div class="pf-tw"><table class="pf-t pf-ed"><thead><tr><th>푸드</th><th>공유 이름</th><th>추가 엑셀 이름</th></tr></thead><tbody>
-          ${it.foods.map(f => `<tr><th scope="row">${esc(f.name)}</th><td><input data-p="${esc(p.id)}" data-fs="${esc(f.key)}" value="${esc(f.short)}" placeholder="${esc(f.name)}" maxlength="30" aria-label="${esc(f.name)} 공유 이름"></td><td><input data-p="${esc(p.id)}" data-al="${esc(f.key)}" list="pf-dl" value="${esc(f.extra.join(', '))}" aria-label="${esc(f.name)} 추가 엑셀 이름"></td></tr>`).join('')}
+          ${it.foods.filter(f => !f.manual).map(f => `<tr><th scope="row">${esc(f.name)}</th><td><input data-p="${esc(p.id)}" data-fs="${esc(f.key)}" value="${esc(f.short)}" placeholder="${esc(f.name)}" maxlength="30" aria-label="${esc(f.name)} 공유 이름"></td><td><input data-p="${esc(p.id)}" data-al="${esc(f.key)}" list="pf-dl" value="${esc(f.extra.join(', '))}" aria-label="${esc(f.name)} 추가 엑셀 이름"></td></tr>`).join('')}
         </tbody></table></div>`; }).join('')}`;
     UI.dialog({title:'이름·연결 설정', wide:true, body, buttons:[{label:'취소'}, {label:'저장', pri:true, onClick:root => {
       const by = {};
       root.querySelectorAll('input[data-p]').forEach(i => { const o = by[i.dataset.p] = by[i.dataset.p] || {alias:{}, foodShort:{}}; if (i.dataset.al != null) { const v = Perf.splitList(i.value); if (v.length) o.alias[i.dataset.al] = v; } else if (i.value.trim()) o.foodShort[i.dataset.fs] = i.value.trim(); });
       Promise.all(Object.entries(by).map(([id, o]) => Perf.setUsd(id, o))).then(() => UI.toast('이름·연결을 저장했어요. 지난 날짜도 다시 계산돼요')).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
     }}]});
+  }
+  /* 프로모션이 아닌 음료·푸드를 공유 문구에 넣기 */
+  function addDialog(kind) {
+    const ps = Perf.promosOn(sel), p = ps[ps.length - 1]; if (!p) { UI.toast('이 날 진행 중인 프로모션이 없어요'); return; }
+    const day = SalesData.day(sel), rows = day ? day.list : [];
+    const opts = k => [...new Set(rows.filter(r => !r.cat || (k === 'd' ? /^4/.test(r.cat) : /^5/.test(r.cat))).map(r => Perf.baseName(r.name)))].sort();
+    const body = `<div class="evf pf-xa">
+        <label>종류<select id="xa-k"><option value="d"${kind === 'd' ? ' selected' : ''}>음료</option><option value="f"${kind === 'f' ? ' selected' : ''}>푸드</option></select></label>
+        <label class="full">엑셀 품목 이름<input id="xa-n" list="xa-dl" maxlength="60" placeholder="예: 카페 라떼" autocomplete="off"></label>
+        <label class="full">공유 문구에 쓸 이름<input id="xa-l" maxlength="20" placeholder="비우면 품목 이름 그대로"></label>
+      </div><datalist id="xa-dl"></datalist>
+      <p class="note" id="xa-hint" style="margin:10px 0 0">사이즈·아이스·디카페인·블론드 주문은 알아서 합쳐요.</p>`;
+    const {root} = UI.dialog({title:'공유 문구에 품목 추가', body, buttons:[{label:'취소'}, {label:'추가', pri:true, onClick:r => {
+      const k = r.querySelector('#xa-k').value, name = r.querySelector('#xa-n').value.trim(), label = r.querySelector('#xa-l').value.trim();
+      if (!name) { UI.toast('엑셀 품목 이름을 적어 주세요'); r.querySelector('#xa-n').focus(); return false; }
+      const norm = k === 'd' ? Perf.normDrink(name) : Perf.normFood(name), it = Perf.items(p);
+      if ((k === 'd' ? it.drinks : it.foods).some(x => x.keys.has(norm))) { UI.toast('이미 목록에 있는 품목이에요'); return false; }
+      Perf.addExtra(p.id, {id:uid(), kind:k, name, label, added:Date.now()}).then(() => UI.toast(`'${label || name}'을 추가했어요`)).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
+    }}]});
+    const fill = () => { const k = root.querySelector('#xa-k').value; root.querySelector('#xa-dl').innerHTML = opts(k).map(o => `<option value="${esc(o)}">`).join(''); hint(); };
+    const hint = () => {
+      const k = root.querySelector('#xa-k').value, name = root.querySelector('#xa-n').value.trim(), h = root.querySelector('#xa-hint');
+      if (!name || !day) { h.textContent = '사이즈·아이스·디카페인·블론드 주문은 알아서 합쳐요.'; return; }
+      const norm = k === 'd' ? Perf.normDrink(name) : Perf.normFood(name), m = rows.filter(r => (k === 'd' ? Perf.normDrink(r.name) : Perf.normFood(r.name)) === norm);
+      h.textContent = m.length ? `${dk(sel)} 엑셀에서 ${m.reduce((s, r) => s + r.qty, 0)}${k === 'd' ? '잔' : '개'} (${m.length}줄: ${m.slice(0, 4).map(r => r.name).join(', ')}${m.length > 4 ? ' …' : ''})` : `${dk(sel)} 엑셀에는 이 이름이 없어요. 목록에서 고르면 정확해요.`;
+    };
+    root.querySelector('#xa-k').addEventListener('change', fill);
+    root.querySelector('#xa-n').addEventListener('input', hint);
+    fill(); setTimeout(() => root.querySelector('#xa-n').focus(), 30);
   }
   function reserveDialog() {
     const list = JSON.parse(JSON.stringify(Perf.reserve()));
@@ -3782,6 +3836,17 @@ const PerfView = (() => {
     a.addEventListener('input', e => { if (e.target.id === 'pf-paste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; fromText(v, '붙여넣기'); } });
     a.addEventListener('change', async e => {
       if (e.target.id === 'pf-date') showPend();
+      if (e.target.dataset.ck) {
+        const id = e.target.dataset.ck, on = e.target.checked;
+        Perf.setOff(e.target.dataset.p, [id], !on).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
+        const n = app().querySelector(`[data-ck="${CSS.escape(id)}"]`); if (n) n.focus();
+      }
+      if (e.target.dataset.ckall) {
+        const kind = e.target.dataset.ckall, on = e.target.checked, c = calcOn(sel); if (!c) return;
+        const by = {}; for (const x of kind === 'd' ? c.drinks : c.foods) (by[x.promo] = by[x.promo] || []).push(kind + ':' + x.key);
+        Promise.all(Object.entries(by).map(([pid, ks]) => Perf.setOff(pid, ks, !on))).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
+        const n = app().querySelector(`[data-ckall="${kind}"]`); if (n) n.focus();
+      }
       if (e.target.id === 'pf-sel') { sel = e.target.value; open = {}; render(); }
       if (e.target.id === 'pf-file') {
         const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -3789,8 +3854,9 @@ const PerfView = (() => {
       }
     });
     const toggle = tr => { const id = tr.dataset.x; open[id] = !open[id]; render(); const n = app().querySelector(`tr[data-x="${CSS.escape(id)}"]`); if (n) n.focus(); };
-    a.addEventListener('keydown', e => { const tr = e.target.closest && e.target.closest('tr[data-x]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+    a.addEventListener('keydown', e => { if (e.target.matches && e.target.matches('input, button, select')) return; const tr = e.target.closest && e.target.closest('tr[data-x]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
     a.addEventListener('click', async e => {
+      if (e.target.closest('td.ck, th.ck')) { const i = e.target.closest('td.ck, th.ck').querySelector('input'); if (i && e.target !== i) i.click(); return; }
       const tr = e.target.closest('tr[data-x]'); if (tr) { toggle(tr); return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       const ds = SalesData.dates(), i = ds.indexOf(sel);
@@ -3811,6 +3877,8 @@ const PerfView = (() => {
         case 'copy': UI.copyText($('#pf-txt').textContent, '공유 문구를 복사했어요'); break;
         case 'names': namesDialog(); break;
         case 'rsv': reserveDialog(); break;
+        case 'xadd': addDialog(b.dataset.k); break;
+        case 'xdel': { const pid = b.dataset.p, xid = b.dataset.id; Perf.removeExtra(pid, xid).then(() => UI.toast('목록에서 뺐어요')).catch(() => UI.toast('저장하지 못했어요')); break; }
         case 'del': UI.confirm(`${esc(dk(sel))} 매출 자료를 지울까요? 다시 넣으려면 엑셀을 다시 붙여 넣어야 해요.`, () => { const d = sel; SalesData.remove(d).then(() => { sel = ''; render(); UI.toast(`${dk(d)} 자료를 지웠어요`); }).catch(() => UI.toast('지우지 못했어요')); }, '지우기', true); break;
       }
     });
