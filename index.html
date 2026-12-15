@@ -4815,7 +4815,8 @@ const orders = DB.inventory.map(r => ({...r, ratio: r.stock / r.par, need: Math.
 const curPromos = () => Promo.active().map(p => ({id:p.id, name:p.name, start:parseKey(p.start), end:parseKey(p.end), doc:p}));
 
 // 날짜별 이벤트 (캘린더·주요 이벤트 공용). c: h=공휴일, e=행사·프로모션·마감, o=발주일
-const eventsOn = d => {
+// cal=true: 캘린더용 — 근무표 특이사항은 빼고 보여 줌 (2026-12-15 사용자 요청: 캘린더에 노란색으로 뜨지 않게)
+const eventsOn = (d, cal) => {
   const mmdd = key(d).slice(5), out = [];
   const ho = holiOn(d); if (ho) out.push({t:ho, c:'h', sub:ho.startsWith('대체') ? '대체공휴일' : '공휴일'});
   if (SPECIAL[mmdd]) out.push({t:SPECIAL[mmdd], c:'e', sub:'행사'});
@@ -4826,7 +4827,7 @@ const eventsOn = d => {
     for (const e of p.events || []) if (e.date === dk) out.push({t:e.t, c:'e', sub:e.sub || '프로모션'});
   }
   if (add(d, 1).getDate() === 1) out.push({t:'월말 마감', c:'e', sub:'가마감 오차 기록'});
-  const nt = Schedule.ready() ? Schedule.sel.noteOn(key(d)) : ''; if (nt) out.push({t:nt, c:'e', sub:'스케줄 특이사항'});
+  const nt = !cal && Schedule.ready() ? Schedule.sel.noteOn(key(d)) : ''; if (nt) out.push({t:nt, c:'e', sub:'스케줄 특이사항'});
   for (const o of DB.orderPlan) if (o.id !== 'chill' && o.days.includes(d.getDay())) out.push({t:`${o.name} 발주`, c:'o', sub:'발주'});
   if (plan('md').days.includes(add(d, -plan('md').lead).getDay())) out.push({t:'상온 MD 입고', c:'o', sub:'입고'});
   return out;
@@ -5172,7 +5173,7 @@ const renderGrid = () => {
   for (let n = 1; n <= last; n++) { const d = new Date(cal.y, cal.m, n); repOn(d).forEach(addBy); evOn(d).forEach(addBy); }
   let h = WD.split('').map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(off);
   for (let n = 1; n <= last; n++) {
-    const d = new Date(cal.y, cal.m, n), ev = eventsOn(d), m = by.get(key(d)), sel = +d === +cal.sel;
+    const d = new Date(cal.y, cal.m, n), ev = eventsOn(d, true), m = by.get(key(d)), sel = +d === +cal.sel;
     const red = d.getDay() === 0 || ev.some(e => e.c === 'h'), sys = ev.some(e => e.c === 'e');
     const cs = m ? CATS.filter(c => m.has(c.id)) : [];
     const cls = 'cd' + (red ? ' red' : '') + (+d === +TODAY ? ' tdy' : '') + (sel ? ' sel' : '');
@@ -5196,7 +5197,7 @@ const renderCats = () => {
 
 const renderDay = () => {
   const d = cal.sel, on = !!cal.db;
-  $('#c-dayh').innerHTML = `<b>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</b>${+d === +TODAY ? '<span class="chip">오늘</span>' : ''}${eventsOn(d).map(e => `<span class="ech ${e.c}">${esc(e.t)}</span>`).join('')}`;
+  $('#c-dayh').innerHTML = `<b>${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</b>${+d === +TODAY ? '<span class="chip">오늘</span>' : ''}${eventsOn(d, true).map(e => `<span class="ech ${e.c}">${esc(e.t)}</span>`).join('')}`;
   $('#c-input').disabled = !on; $('#c-add button').disabled = !on;
   renderCats();
   let note = !cal.checked ? '일정을 불러오는 중이에요…' : !on ? '일정 저장소에 연결할 수 없어요. 로그인한 상태에서 열면 저장돼요.' : cal.note;
