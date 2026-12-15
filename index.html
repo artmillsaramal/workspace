@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 디자인 토큰 — 스타벅스 톤(그린·크림·골드) 임시안 */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1512);--side:light-dark(#f4f2ec,#111b17);--panel:light-dark(#fff,#15201b);--tile:light-dark(#f2f0eb,#1a2722);--ink:light-dark(#1e2420,#ecf1ee);--mute:light-dark(#62675f,#9db0a7);--line:light-dark(#e6e2d8,#26352f);--green:light-dark(#006241,#41b88a);--btn:#00754a;--mint:light-dark(#d4e9e2,#1c3a2f);--house:light-dark(#006241,#1e3932);--gold:light-dark(#86661c,#dcb66c);--goldf:#cba258;--red:light-dark(#c82014,#ff8d7e);--redbg:light-dark(#fcefed,#2b1916);--warnbg:light-dark(#f8f1e1,#272112);--c-ext:light-dark(#2f6db5,#5b93d6);--c-store:light-dark(#00754a,#2fa074);--c-me:light-dark(#c8730a,#d0811f);--c-etc:light-dark(#9b4f96,#b77ab2)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1512);--side:light-dark(#f4f2ec,#111b17);--panel:light-dark(#fff,#15201b);--tile:light-dark(#f2f0eb,#1a2722);--ink:light-dark(#1e2420,#ecf1ee);--mute:light-dark(#62675f,#9db0a7);--line:light-dark(#e6e2d8,#26352f);--green:light-dark(#006241,#41b88a);--btn:#00754a;--mint:light-dark(#d4e9e2,#1c3a2f);--house:light-dark(#006241,#1e3932);--gold:light-dark(#86661c,#dcb66c);--goldf:#cba258;--red:light-dark(#c82014,#ff8d7e);--redbg:light-dark(#fcefed,#2b1916);--warnbg:light-dark(#f8f1e1,#272112);--c-ext:light-dark(#2f6db5,#5b93d6);--c-store:light-dark(#00754a,#2fa074);--c-me:light-dark(#c8730a,#d0811f);--c-etc:light-dark(#9b4f96,#b77ab2);--c-promo:light-dark(#e8175d,#f0326f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word}
@@ -405,6 +405,19 @@ html.gated, html.gated body{overflow:hidden}
 .addf select.on{border-color:var(--green);color:var(--green);font-weight:700}
 .replink{justify-self:start;margin-top:8px;border:0;background:none;color:var(--green);font-size:13px;font-weight:700;cursor:pointer;padding:4px 0}
 .rpt{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font-size:11.5px;font-weight:700;color:var(--green);white-space:nowrap}
+.rpt.evp{color:var(--mute);font-weight:600}
+.evb{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--c-promo) 45%,transparent);text-underline-offset:3px}
+.evf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.evf label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.evf label.full{grid-column:1/-1}
+.evf input,.evf textarea{font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:40px;width:100%;box-sizing:border-box}
+#dlg .evf textarea{resize:vertical;line-height:1.5;min-height:72px}
+.evg{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.evg-h{margin:0 0 6px;font-weight:800;font-size:14px;color:var(--c-promo)}.evg-h small{font-weight:600;color:var(--mute);margin-left:6px}
+.evs{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;background:var(--tile)}
+.evs summary{cursor:pointer;font-weight:700;font-size:14px}
+.evs ul{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px;font-size:13.5px;line-height:1.5}
+@media (max-width:600px){.evf{grid-template-columns:1fr 1fr}.evf label:nth-child(4){grid-column:1/-1}}
 .rplist{list-style:none;margin:0;padding:0;display:grid}
 .rplist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .rplist .cdot{width:10px;height:10px;border-radius:50%;background:var(--c)}
@@ -3683,10 +3696,11 @@ const SPECIAL = {'12-24':'크리스마스 이브'};
 const CATS = [
   {id:'ext', name:'외부요인', short:'외부', hint:'상권 이슈, 주변 행사'},
   {id:'store', name:'매장이슈', short:'매장', hint:'전배, 회식, 교육, 파견'},
+  {id:'promo', name:'프로모션/이벤트', short:'행사', hint:'행사 이름 (기간·정보는 다음 창에서)'},
   {id:'me', name:'개인일정', short:'개인', hint:'내 업무, 데드라인'},
   {id:'etc', name:'기타', short:'기타', hint:'그 외 필요한 내용'}
 ];
-const catOf = id => CATS.find(c => c.id === id) || CATS[3];
+const catOf = id => CATS.find(c => c.id === id) || CATS.find(c => c.id === 'etc');
 const isOff = d => d.getDay() === 0 || d.getDay() === 6 || !!holiOn(d);
 
 const DB = {
@@ -3775,7 +3789,7 @@ const eventsOn = d => {
 const computeUpcoming = () => { const up = []; for (let i = 0; i <= 45 && up.length < 8; i++) { const d = add(TODAY, i); for (const e of eventsOn(d)) if (e.c !== 'o' && up.length < 8) up.push({...e, d, sys:1}); } return up; };
 
 /* ---------- 캘린더 저장소 상태 ---------- */
-const cal = {y:Y0, m:M0, sel:new Date(TODAY), month:new Map(), upc:[], upcReady:false, cat:(() => { try { const c = localStorage.getItem('ws.cat'); return CATS.some(x => x.id === c) ? c : 'me'; } catch (e) { return 'me'; } })(), db:null, checked:false, loading:false, note:'', editing:null, timer:0, reps:new Map(), repsReady:false};
+const cal = {y:Y0, m:M0, sel:new Date(TODAY), month:new Map(), upc:[], upcReady:false, cat:(() => { try { const c = localStorage.getItem('ws.cat'); return CATS.some(x => x.id === c) ? c : 'me'; } catch (e) { return 'me'; } })(), db:null, checked:false, loading:false, note:'', editing:null, timer:0, reps:new Map(), repsReady:false, evs:new Map()};
 /* ---------- 고정(반복) 일정: calRepeat/<id> = {text, cat, freq:'m'|'w'|'y', day(1~31|'L'), wd(0~6), md('MM-DD'), start, end, done:{날짜:true}, skip:{날짜:true}, created, updated} ---------- */
 const REP = 'calRepeat';
 const repLabel = r => r.freq === 'w' ? `매주 ${WD[r.wd]}요일` : r.freq === 'y' ? `매년 ${+String(r.md).slice(0, 2)}월 ${+String(r.md).slice(3)}일` : r.day === 'L' ? '매월 말일' : `매월 ${r.day}일`;
@@ -3789,6 +3803,23 @@ const repHits = (r, d) => {
 };
 /* 그날 해당하는 고정 일정을 일반 일정과 같은 모양으로 */
 const repOn = d => { const dk = key(d), out = []; for (const [id, r] of cal.reps) if (repHits(r, d)) out.push({_id:'r:' + id, _rep:id, date:dk, cat:r.cat, text:r.text, done:!!(r.done && r.done[dk]), created:r.created || 0, rule:r}); return out; };
+
+/* ---------- 프로모션/이벤트: calEvent/<id> = {title, start, end('' = 미정), endNote('재고 소진 시' 등), memo, source, guide:[{h, items:[]}], created, updated}
+   달력에는 시작일·종료일에만 표시 (2026-12-15 사용자 결정) ---------- */
+const EV = 'calEvent';
+const dotD = k => { const [, m, d] = String(k).split('-'); return `${+m}.${+d}`; };
+const evPeriod = e => `${dotD(e.start)} ~ ${e.end ? (e.end === e.start ? '' : dotD(e.end)) : (e.endNote || '종료일 미정')}`.replace(/ ~ $/, '');
+const evOn = d => {
+  const dk = key(d), out = [];
+  for (const [id, e] of cal.evs) {
+    if (!e || !e.start) continue;
+    const st = e.start === dk, en = e.end && e.end === dk && e.end !== e.start;
+    if (!st && !en) continue;
+    const tag = e.end === e.start ? '' : st ? ' 시작' : ' 종료';
+    out.push({_id:'e:' + id, _ev:id, date:dk, cat:'promo', text:(e.title || '이벤트') + tag, done:false, created:e.created || 0, ev:e});
+  }
+  return out;
+};
 
 /* ---------- 헤더 · 타일 ---------- */
 $('#h-date').textContent = `${M0 + 1}월 ${TODAY.getDate()}일 ${WD[TODAY.getDay()]}요일`;
@@ -3816,7 +3847,7 @@ const splitTasks = note => {
 };
 const renderToday = () => {
   const on = !!cal.db, tk = key(TODAY);
-  const mine = cal.upcReady ? cal.upc.filter(x => x.date === tk).concat(repOn(TODAY)) : [];
+  const mine = cal.upcReady ? cal.upc.filter(x => x.date === tk).concat(repOn(TODAY), evOn(TODAY)) : [];
   const rank = x => catOf(x.cat).id === 'me' ? (x.done ? 3 : 0) : 1;
   mine.sort((a, b) => rank(a) - rank(b) || (a.created || 0) - (b.created || 0));
   const left = mine.filter(x => !(catOf(x.cat).id === 'me' && x.done)).length, done = mine.length - left;
@@ -3824,7 +3855,7 @@ const renderToday = () => {
   $('#td-sub').textContent = mine.length ? CATS.map(c => [c.short, mine.filter(x => catOf(x.cat).id === c.id).length]).filter(a => a[1]).map(a => `${a[0]} ${a[1]}`).join(' · ') + (done ? ` · 완료 ${done}` : '') : '';
   $('#td-list').innerHTML = mine.length ? mine.map(x => {
     const c = catOf(x.cat), todo = c.id === 'me';
-    return `<li class="${todo && x.done ? 'done' : ''}" style="--c:var(--c-${c.id})" data-id="${esc(x._id || '')}">${todo ? `<button type="button" class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="완료 표시"><i>${TD_CK}</i></button>` : '<span class="cdot" aria-hidden="true"></span>'}<span class="tt">${esc(x.text)}</span><span class="cl">${c.name}</span></li>`;
+    return `<li class="${todo && x.done ? 'done' : ''}" style="--c:var(--c-${c.id})" data-id="${esc(x._id || '')}">${todo ? `<button type="button" class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="완료 표시"><i>${TD_CK}</i></button>` : '<span class="cdot" aria-hidden="true"></span>'}${x._ev ? `<button type="button" class="tt evb" title="눌러서 행사 정보 보기">${esc(x.text)}</button>` : `<span class="tt">${esc(x.text)}</span>`}<span class="cl">${c.name}</span></li>`;
   }).join('') : `<li class="empty">${!cal.checked || (on && !cal.upcReady) ? '불러오는 중이에요…' : !on ? '일정 저장소에 연결할 수 없어요.' : '오늘 등록된 일정이 없어요. 아래 칸에 바로 적을 수 있어요.'}</li>`;
   $('#td-input').disabled = !on; $('#td-add button').disabled = !on;
   // 자동: 근무표 특이사항(/로 나눈 할 일), 발주·입고, 공휴일·행사·프로모션
@@ -3844,6 +3875,7 @@ $('#td-add').addEventListener('submit', e => {
   run(() => cal.db.collection(COL).doc().set({date:key(TODAY), cat:'me', text, done:false, created:now, updated:now}));
 });
 $('#td-list').addEventListener('click', e => {
+  const eb = e.target.closest('.evb'); if (eb) { evDialog(eb.closest('li').dataset.id.slice(2)); return; }
   const b = e.target.closest('.ck'); if (!b || !cal.db) return;
   const id = b.closest('li').dataset.id; if (!id) return;
   if (id.startsWith('r:')) { repToggle(id.slice(2), key(TODAY)); return; }
@@ -4029,8 +4061,8 @@ renderPromoCard();
 
 /* ---------- 주요 이벤트 (자동 + 캘린더의 외부요인·매장이슈) ---------- */
 const renderEvents = () => {
-  const repUp = []; for (let i = 0; i <= 45; i++) repUp.push(...repOn(add(TODAY, i)));
-  const user = cal.upc.concat(repUp).filter(x => ['ext', 'store'].includes(catOf(x.cat).id)).map(x => { const [y, m, dd] = String(x.date).split('-').map(Number); return {d:new Date(y, m - 1, dd), t:x.text, sub:catOf(x.cat).name, cat:catOf(x.cat).id}; });
+  const repUp = []; for (let i = 0; i <= 45; i++) { const d = add(TODAY, i); repUp.push(...repOn(d), ...evOn(d)); }
+  const user = cal.upc.concat(repUp).filter(x => ['ext', 'store', 'promo'].includes(catOf(x.cat).id)).map(x => { const [y, m, dd] = String(x.date).split('-').map(Number); return {d:new Date(y, m - 1, dd), t:x.text, sub:catOf(x.cat).name, cat:catOf(x.cat).id}; });
   const byDate = (a, b) => a.d - b.d || (b.sys || 0) - (a.sys || 0);
   // 공휴일은 매일 있는 스케줄 특이사항에 밀리지 않게, 45일 안의 가까운 공휴일 3개까지 항상 넣기
   const hol = []; for (let i = 0; i <= 45 && hol.length < 3; i++) { const d = add(TODAY, i), n = holiOn(d); if (n) hol.push({t:n, c:'h', sub:n.startsWith('대체') ? '대체공휴일' : '공휴일', d, sys:1}); }
@@ -4063,7 +4095,7 @@ const renderGrid = () => {
   const by = new Map();
   const addBy = x => { const m = by.get(x.date) || new Map(), c = catOf(x.cat).id; m.set(c, (m.get(c) || 0) + 1); by.set(x.date, m); };
   for (const x of cal.month.values()) addBy(x);
-  for (let n = 1; n <= last; n++) repOn(new Date(cal.y, cal.m, n)).forEach(addBy);
+  for (let n = 1; n <= last; n++) { const d = new Date(cal.y, cal.m, n); repOn(d).forEach(addBy); evOn(d).forEach(addBy); }
   let h = WD.split('').map(w => `<span class="wd">${w}</span>`).join('') + '<span></span>'.repeat(off);
   for (let n = 1; n <= last; n++) {
     const d = new Date(cal.y, cal.m, n), ev = eventsOn(d), m = by.get(key(d)), sel = +d === +cal.sel;
@@ -4084,6 +4116,7 @@ const renderCats = () => {
   const opts = [['', '반복 안 함'], ['w', `매주 ${WD[d.getDay()]}요일`], ['m', `매월 ${d.getDate()}일`]].concat(isLast ? [['mL', '매월 말일']] : []).concat([['y', `매년 ${d.getMonth() + 1}월 ${d.getDate()}일`]]);
   rs.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   rs.value = opts.some(o => o[0] === cur) ? cur : ''; rs.disabled = !on; rs.classList.toggle('on', !!rs.value);
+  rs.hidden = c0.id === 'promo'; if (rs.hidden) rs.value = '';
   const rb = $('#c-reps'); rb.hidden = !cal.reps.size; rb.textContent = `↻ 고정 일정 ${cal.reps.size}개 관리`;
 };
 
@@ -4094,10 +4127,10 @@ const renderDay = () => {
   renderCats();
   let note = !cal.checked ? '일정을 불러오는 중이에요…' : !on ? '일정 저장소에 연결할 수 없어요. 로그인한 상태에서 열면 저장돼요.' : cal.note;
   if (!cal.editing) {
-    const items = [...cal.month.entries()].filter(([, x]) => x.date === key(d)).concat(repOn(d).map(x => [x._id, x])).sort((a, b) => ord(catOf(a[1].cat).id) - ord(catOf(b[1].cat).id) || (a[1].created || 0) - (b[1].created || 0));
+    const items = [...cal.month.entries()].filter(([, x]) => x.date === key(d)).concat(repOn(d).map(x => [x._id, x]), evOn(d).map(x => [x._id, x])).sort((a, b) => ord(catOf(a[1].cat).id) - ord(catOf(b[1].cat).id) || (a[1].created || 0) - (b[1].created || 0));
     $('#c-list').innerHTML = items.map(([id, x]) => {
       const c = catOf(x.cat), todo = c.id === 'me';
-      return `<li data-id="${esc(id)}" class="${todo && x.done ? 'done' : ''}" style="--c:var(--c-${c.id})">${todo ? `<button type="button" class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="완료"><i>${ckSvg}</i></button>` : '<span class="cdot" aria-hidden="true"></span>'}<span class="tb2"><span class="cl">${c.name}${x._rep ? `<span class="rpt" title="고정 일정">↻ ${esc(repLabel(x.rule))}</span>` : ''}</span><button type="button" class="tt" title="눌러서 수정${x._rep ? ' (모든 반복에 적용)' : ''}">${esc(x.text)}</button></span><button type="button" class="del" aria-label="삭제">${delSvg}</button></li>`;
+      return `<li data-id="${esc(id)}" class="${todo && x.done ? 'done' : ''}" style="--c:var(--c-${c.id})">${todo ? `<button type="button" class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="완료"><i>${ckSvg}</i></button>` : '<span class="cdot" aria-hidden="true"></span>'}<span class="tb2"><span class="cl">${c.name}${x._rep ? `<span class="rpt" title="고정 일정">↻ ${esc(repLabel(x.rule))}</span>` : ''}${x._ev ? `<span class="rpt evp">${esc(evPeriod(x.ev))}${x.ev.guide && x.ev.guide.length ? ' · 가이드' : ''}</span>` : ''}</span><button type="button" class="tt" title="${x._ev ? '눌러서 행사 정보 보기·수정' : '눌러서 수정' + (x._rep ? ' (모든 반복에 적용)' : '')}">${esc(x.text)}</button></span><button type="button" class="del" aria-label="삭제">${delSvg}</button></li>`;
     }).join('');
     if (!note && on && !cal.loading && !items.length) note = '등록된 일정이 없어요.';
   }
@@ -4149,6 +4182,7 @@ $('#c-add').addEventListener('submit', e => {
   if (!text || !cal.db) return;
   inp.value = '';
   const now = Date.now(), date = key(cal.sel), cat = catOf(cal.cat).id, rv = $('#c-rep').value, d = cal.sel;
+  if (cat === 'promo') { evDialog(null, {title:text, start:date}); return; }
   if (rv) {
     const r = {text, cat, freq:rv[0], start:date, end:'', done:{}, skip:{}, created:now, updated:now};
     if (rv === 'w') r.wd = d.getDay(); else if (rv === 'm') r.day = d.getDate(); else if (rv === 'mL') r.day = 'L'; else r.md = date.slice(5);
@@ -4186,6 +4220,39 @@ $('#dlg').addEventListener('click', ev => {
   const copy = JSON.parse(JSON.stringify(r));
   run(async () => { await cal.db.doc(REP + '/' + rid).delete(); btn.closest('li').remove(); toast('고정 일정을 지웠어요', () => run(() => cal.db.doc(REP + '/' + rid).set(copy))); });
 });
+/* 프로모션/이벤트 보기·수정 창 (id 없으면 새로 만들기) */
+const evDialog = (id, preset) => {
+  const e0 = id ? cal.evs.get(id) : null; if (id && !e0) return;
+  const e = Object.assign({title:'', start:key(cal.sel), end:'', endNote:'', memo:''}, e0 || {}, preset || {});
+  const guide = Array.isArray(e.guide) ? e.guide.filter(g => g && (g.h || (g.items || []).length)) : [];
+  const gHtml = guide.length ? `<div class="evg"><p class="evg-h">가이드 요약${e.source ? ` <small>${esc(e.source)}</small>` : ''}</p>${guide.map((g, i) => `<details class="evs"${i < 2 ? ' open' : ''}><summary>${esc(g.h || '내용')}</summary><ul>${(g.items || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}</div>` : '';
+  const body = `<div class="evf">
+      <label class="full">이름<input id="ev-t" maxlength="80" value="${esc(e.title)}"></label>
+      <label>시작일<input id="ev-s" type="date" value="${esc(e.start)}"></label>
+      <label>종료일<input id="ev-e" type="date" value="${esc(e.end || '')}"></label>
+      <label>종료일이 없으면<input id="ev-n" maxlength="30" placeholder="예: 재고 소진 시" value="${esc(e.endNote || '')}"></label>
+      <label class="full">행사 정보<textarea id="ev-m" rows="${guide.length ? 3 : 6}" maxlength="3000" placeholder="대상, 내용, 판촉물·입고일, 유의사항 등">${esc(e.memo || '')}</textarea></label>
+    </div>${gHtml}`;
+  const save = root => {
+    const g = s => root.querySelector(s).value.trim();
+    const t = g('#ev-t'), st = g('#ev-s'), en = g('#ev-e'), nt = g('#ev-n'), mm = root.querySelector('#ev-m').value.replace(/\s+$/, '');
+    if (!t) { toast('이름을 적어 주세요'); root.querySelector('#ev-t').focus(); return false; }
+    if (!st) { toast('시작일을 골라 주세요'); return false; }
+    if (en && en < st) { toast('종료일이 시작일보다 빨라요'); return false; }
+    if (!cal.db) return false;
+    const now = Date.now(), d = {title:t, start:st, end:en, endNote:en ? '' : nt, memo:mm, updated:now};
+    if (id) run(() => cal.db.doc(EV + '/' + id).update(d));
+    else run(async () => { await cal.db.collection(EV).doc().set(Object.assign({source:'', guide:[], created:now}, d)); toast(`${evPeriod(d)} 프로모션/이벤트로 넣었어요`); });
+  };
+  UI.dialog({title:id ? '프로모션/이벤트' : '프로모션/이벤트 추가', wide:guide.length > 0, body,
+    onOpen:r => setTimeout(() => { const f = r.querySelector(id ? '#ev-m' : '#ev-e'); if (f && !guide.length) f.focus(); }, 30),
+    buttons:(id ? [{label:'지우기', danger:true, onClick:() => evDelete(id)}] : []).concat([{label:'취소'}, {label:'저장', pri:true, onClick:save}])});
+};
+const evDelete = id => {
+  const x = cal.evs.get(id); if (!x || !cal.db) return;
+  const copy = JSON.parse(JSON.stringify(x));
+  run(async () => { await cal.db.doc(EV + '/' + id).delete(); toast('이벤트를 지웠어요', () => run(() => cal.db.doc(EV + '/' + id).set(copy))); });
+};
 const startEdit = (li, id) => {
   const isRep = id.startsWith('r:'), x = isRep ? cal.reps.get(id.slice(2)) : cal.month.get(id); if (!x) return;
   cal.editing = id;
@@ -4208,6 +4275,10 @@ const startEdit = (li, id) => {
 $('#c-list').addEventListener('click', e => {
   const li = e.target.closest('li'); if (!li || !cal.db || cal.editing) return;
   const id = li.dataset.id;
+  if (id && id.startsWith('e:')) {
+    if (e.target.closest('.del')) evDelete(id.slice(2)); else if (e.target.closest('.tt')) evDialog(id.slice(2));
+    return;
+  }
   if (id && id.startsWith('r:')) {
     const rid = id.slice(2), dk = key(cal.sel);
     if (e.target.closest('.ck')) repToggle(rid, dk);
@@ -4230,6 +4301,7 @@ Data.ready.then(db => {
   if (db) {
     subMonth(); subUpc();
     db.collection(REP).onSnapshot(snap => { cal.reps = new Map(snap.docs.map(x => [x.id, x.data()])); cal.repsReady = true; if (!cal.editing) renderCal(); renderTiles(); renderEvents(); }, () => { cal.repsReady = true; });
+    db.collection(EV).onSnapshot(snap => { cal.evs = new Map(snap.docs.map(x => [x.id, x.data()])); if (!cal.editing) renderCal(); renderTiles(); renderEvents(); }, () => {});
   }
   renderDay(); renderTiles();
 });
@@ -4410,12 +4482,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [], orderLog = [], calRepeat = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [], calRepeat = [], calEvent = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -4428,23 +4500,23 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
   }
   /* Claude가 만든 업데이트 파일: {app:'workspace-update', v:1, title, made, docs:{'order/chart':{…}, 'promos/<id>':{…}}} */
-  const UP_OK = /^(order|promos|promoState|calendar)\/[\w\-.~:@+]+$/;
-  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정'};
+  const UP_OK = /^(order|promos|promoState|calendar|calEvent)\/[\w\-.~:@+]+$/;
+  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트'};
   function applyUpdate(text) {
     const o = parse(text); if (!o) return;
     if (o.app !== 'workspace-update' || !o.docs || typeof o.docs !== 'object') { UI.toast('업데이트 파일이 아니에요'); return; }
     const ents = Object.entries(o.docs).filter(([p, d]) => UP_OK.test(p) && d && typeof d === 'object' && !Array.isArray(d));
     if (!ents.length) { UI.toast('적용할 자료가 없어요'); return; }
-    const desc = ([p, d]) => { const col = p.split('/')[0]; const ex = col === 'order' && Array.isArray(d.items) ? ` · ${esc(d.name || '')} · 품목 ${d.items.length}개` : col === 'promos' ? ` · ${esc(d.name || '')}` : ''; return `<li><b>${UP_NAME[col]}</b>${ex}</li>`; };
+    const desc = ([p, d]) => { const col = p.split('/')[0]; const ex = col === 'order' && Array.isArray(d.items) ? ` · ${esc(d.name || '')} · 품목 ${d.items.length}개` : col === 'promos' ? ` · ${esc(d.name || '')}` : col === 'calEvent' ? ` · ${esc(d.title || '')} (${esc(String(d.start || '').slice(5).replace('-', '/'))}~${esc(d.end ? String(d.end).slice(5).replace('-', '/') : d.endNote || '')})` : ''; return `<li><b>${UP_NAME[col]}</b>${ex}</li>`; };
     UI.dialog({title:'업데이트 파일 적용', body:`<p style="margin:0 0 6px">${esc(o.title || 'Claude 업데이트')}${o.made ? ' · ' + esc(o.made) : ''}</p><ul style="margin:0 0 8px;padding-left:18px;display:grid;gap:4px">${ents.map(desc).join('')}</ul><p class="hint">같은 자료가 이미 있으면 이 파일 내용으로 바뀌어요.</p>`,
       buttons:[{label:'취소'}, {label:'적용', pri:true, onClick:async () => {
-        try { for (const [p, d] of ents) { const [col, id] = p.split('/'); await Data.set(col, id, d); } UI.toast('업데이트를 적용했어요'); if (ents.some(([p]) => p.startsWith('order/'))) setTimeout(() => { location.hash = 'order'; }, 400); }
+        try { for (const [p, d] of ents) { const [col, id] = p.split('/'); await Data.set(col, id, d); } UI.toast('업데이트를 적용했어요'); if (ents.some(([p]) => p.startsWith('calEvent/'))) setTimeout(() => { location.hash = 'home'; }, 400); if (ents.some(([p]) => p.startsWith('order/'))) setTimeout(() => { location.hash = 'order'; }, 400); }
         catch (e) { console.error(e); UI.toast('적용하지 못했어요. 다시 시도해 주세요'); }
       }}]});
   }
