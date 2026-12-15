@@ -154,7 +154,7 @@ html.gated, html.gated body{overflow:hidden}
   <a href="#home"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>홈 대시보드</a>
   <a href="#nowpromo"><svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8C10.5 5 7 4 7 6.3 7 8 12 8 12 8zm0 0c1.5-3 5-4 5-1.7C17 8 12 8 12 8z"/></svg>현재 프로모션</a>
   <a href="#sales"><svg viewBox="0 0 24 24"><path d="M3 21h18M6.5 17v-5M11 17V7M15.5 17v-3.5M20 17V9.5"/></svg>매출분석<span class="st">준비 중</span></a>
-  <a href="#promo"><svg viewBox="0 0 24 24"><path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>프로모션 성과점검<span class="st">준비 중</span></a>
+  <a href="#promo"><svg viewBox="0 0 24 24"><path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>프로모션 성과점검</a>
   <a href="#order"><svg viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.8 12.5l2.2 2.2 4.2-4.4"/></svg>발주체크</a>
   <a href="#schedule"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>스케줄링</a>
   <a href="#closing"><svg viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h12l-2.4 4.5L17 13H5"/></svg>가마감<span class="st">준비 중</span></a>
@@ -479,7 +479,7 @@ html.gated, html.gated body{overflow:hidden}
 
  </div>
  </div>
- <p class="note">매출·품목·재고와 프로모션 판매량(USD)은 가상 데이터예요. 근무표·파트너·캘린더 일정·현재 프로모션 정보는 실제로 저장되고, 매출은 STEP 1 엑셀 업로드 후 연결됩니다.</p>
+ <p class="note">매출 흐름·품목·재고는 가상 데이터예요. 근무표·파트너·캘린더 일정·현재 프로모션 정보와 프로모션 성과점검에 넣은 매출은 실제로 저장돼요.</p>
 </main>
 
 <style>
@@ -737,7 +737,7 @@ html.gated, html.gated body{overflow:hidden}
 .pi-t tbody th{text-align:left;font-weight:700}
 .pi-t td.chg{background:var(--mint)}
 .pi-tm{font-variant-numeric:tabular-nums;line-height:1.2;display:inline-block}
-.pi-lb{font-size:11.5px;font-weight:700;color:var(--mute)}.pi-lb.k-leave{color:var(--green)}.pi-x{color:var(--line)}
+.pi-lb{font-size:11.5px;font-weight:700;color:var(--mute)}.pi-lb.k-leave,.pi-lb.k-halfwork{color:var(--green)}.pi-x{color:var(--line)}
 .pi-notes{margin-top:8px;font-size:13px}.pi-notes summary{cursor:pointer;font-weight:700;color:var(--green)}.pi-notes ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
 @media (max-width:760px){.pi-scroll{max-height:34vh}}
 .pi-reg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;flex-wrap:wrap}
@@ -1090,6 +1090,89 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
  #od-print.big .pt tr.sec td{height:6.2mm;font-size:9.6pt}
 }
 </style>
+<style>
+/* ===== 프로모션 성과점검 ===== */
+.pf{display:grid;gap:16px;align-content:start}
+.pf .s-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.pf .s-h{font-size:24px;font-weight:800}
+.pf .pf-sub{font-size:14px;color:var(--mute)}
+#pf-app{display:grid;gap:16px;min-width:0}
+.pf .note{font-size:13px;color:var(--mute)}
+.pf .num{font-variant-numeric:tabular-nums}
+.pf .grow{flex:1}
+.pf .ib{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer;display:inline-grid;place-items:center}
+.pf .ib:disabled{opacity:.35;cursor:default}
+.pf .ibtn{min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pf .ibtn.sm{min-height:34px;font-size:13px;padding:0 12px}
+.pf .ibtn.pri{background:var(--btn);border-color:var(--btn);color:#fff}
+.pf .ibtn.danger{color:var(--red)}
+.pf .ibtn:disabled{opacity:.45;cursor:default}
+.pf .badge{font-size:12px}
+
+/* 넣기 */
+.pf-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pf-dl{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.pf-dl input{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:40px}
+.pf-paste{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--tile);border:1.5px dashed color-mix(in srgb,var(--green) 45%,var(--line));border-radius:14px;padding:12px 14px;min-height:64px;resize:vertical}
+.pf-paste:focus{outline:none;border-style:solid;border-color:var(--green);background:var(--panel)}
+.pf-msg{display:grid;gap:6px;font-size:14px}.pf-msg p{margin:0}
+.pf-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pf-warn{color:var(--gold);font-weight:700}
+.pf-bad{color:var(--red);font-weight:700}
+
+/* 날짜 */
+.pf-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pf-nav select{font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:36px;padding:0 10px}
+
+/* 공유 문구 */
+.pf-share .ch .ibtn{margin-left:auto}
+.pf-pre{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.7;background:var(--tile);border-radius:12px;padding:12px 14px;font-variant-numeric:tabular-nums}
+
+/* 표 */
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.pf-tw{overflow-x:auto;min-width:0}
+.pf-t{width:100%;border-collapse:collapse;font-size:14px}
+.pf-t th,.pf-t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.pf-t thead th{font-size:12px;color:var(--mute);font-weight:700}
+.pf-t thead th small{font-weight:600}
+.pf-t th[scope=row],.pf-t thead th:first-child{text-align:left;white-space:normal}
+.pf-t th[scope=row] small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}
+.pf-mk{font-weight:800}
+.pf-t td.q{font-weight:800;font-size:15px}
+.pf-t tr[data-x]{cursor:pointer}
+.pf-t tr[data-x]:hover th,.pf-t tr[data-x]:hover td{background:var(--soft)}
+.pf-t tr[data-x]:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.pf-t tr.zero td.q{color:var(--mute);font-weight:600}
+.pf-t td i{font-style:normal;font-size:11.5px;margin-left:4px}
+.pf-t td i.up{color:var(--green)}.pf-t td i.down{color:var(--red)}
+.pf-t tr.hit td{text-align:left;white-space:normal;background:var(--tile)}
+.hit{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute)}
+.pf-t tr.hit td{display:table-cell}
+.pf-t tr.hit span,.hit span{display:inline-block;margin-right:12px;font-size:12.5px;color:var(--mute)}
+.pf-t tr.hit b,.hit b{color:var(--ink)}
+.pf-t tr.on th,.pf-t tr.on td{background:color-mix(in srgb,var(--mint) 60%,transparent)}
+.pf-on{color:var(--green);font-size:12px}
+.pf-miss{margin:0}
+.pf-rline{margin:0;font-size:14px}
+.pf-rd summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--green)}
+.pf-rd .hit{margin-top:8px}
+.pf-empty h2{font-size:17px;margin:0}
+
+/* 설정 창 */
+.pf-dh{font-size:15px;margin:14px 0 6px}
+.pf-ed input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px;min-width:120px}
+.pf-ed td{text-align:left}
+.pf-ed .ib{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--mute);cursor:pointer}
+
+@media (max-width:600px){
+  .pf .s-h{font-size:21px}
+  .pf-t{font-size:13px}.pf-t th,.pf-t td{padding:6px 5px}
+  .pf-t td.q{font-size:14px}
+  .pf-nav select{flex:1;min-width:140px}
+  .pf-nav .note{flex-basis:100%;order:9}
+  .pf-nav .grow{display:none}
+}
+</style>
 <main class="view sch" id="view-schedule" hidden>
  <div class="s-top"><div class="s-ttl"><h1 class="s-h">스케줄링</h1><span class="s-store" id="s-store"></span></div><nav class="stabs" id="s-tabs" aria-label="스케줄링 메뉴"></nav><div class="sstatus loading" id="s-status"><i></i>불러오는 중…</div></div>
  <div id="s-app" style="display:grid;gap:14px"></div>
@@ -1097,6 +1180,10 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 <main class="view np" id="view-nowpromo" hidden>
  <div class="s-top"><h1 class="s-h">현재 프로모션</h1><span class="np-sub" id="np-sub"></span><nav class="stabs" id="np-tabs" aria-label="현재 프로모션 메뉴"></nav></div>
  <div id="np-app"></div>
+</main>
+<main class="view pf" id="view-perf" hidden>
+ <div class="s-top"><h1 class="s-h">프로모션 성과점검</h1><span class="pf-sub" id="pf-sub"></span></div>
+ <div id="pf-app"></div>
 </main>
 <main class="view od" id="view-order" hidden>
  <div class="s-top"><h1 class="s-h">발주체크</h1><span class="od-sub" id="od-sub"></span></div>
@@ -1593,10 +1680,10 @@ const Schedule = (() => {
 const DAYS = ['월','화','수','목','금','토','일'];
 const SS = 300, SE = 1440, NS = 38; // 05:00~24:00, 30분 칸
 const OT_DAY_MAX = 3, OT_WEEK_MAX = 11;
-const KIND_LABEL = {work:'근무', holidaywork:'휴무일근무', legalwork:'법정휴일근무 (연장 제외)', regular:'정규휴일', leave:'휴가 (근태품의)', off:'휴일·기타'};
+const KIND_LABEL = {work:'근무', holidaywork:'휴무일근무', legalwork:'법정휴일근무 (연장 제외)', halfwork:'반차 (근무 + 반일 휴가, 근태품의)', regular:'정규휴일', leave:'휴가 (근태품의)', off:'휴일·기타'};
 const DEFAULT_ATT = () => [
   {name:'정상',kind:'work'},{name:'정규휴일',kind:'regular'},{name:'휴무일근무',kind:'holidaywork'},
-  {name:'법정휴일',kind:'off'},{name:'법정휴일근무',kind:'legalwork'},{name:'연차휴가',kind:'leave'},{name:'연중휴가',kind:'leave'},
+  {name:'법정휴일',kind:'off'},{name:'법정휴일근무',kind:'legalwork'},{name:'연차휴가',kind:'leave'},{name:'반차',kind:'halfwork'},{name:'연중휴가',kind:'leave'},
   {name:'회의',kind:'work'},{name:'업무외상병',kind:'leave'},{name:'업무상상병',kind:'leave'}];
 const CLOSING = {
  1:'새해 첫 달, 추위가 매서우니 출퇴근길 따뜻하게 챙겨 입으세요.\n올해도 함께 즐겁게 일해봐요!',
@@ -1612,7 +1699,7 @@ const CLOSING = {
  11:'날이 부쩍 추워졌어요. 따뜻하게 입고 다니세요.\n이번 주도 서로 챙기며 힘내요!',
  12:'한파가 시작됐어요. 출퇴근길 미끄럼 조심하시고 따뜻하게 챙겨 입으세요.\n연말 바쁜 시기지만 이번 주도 함께 힘내봐요!'};
 const DEFAULT_META = () => ({
-  v:4, store:{name:'', code:''},
+  v:5, store:{name:'', code:''},
   attCodes:DEFAULT_ATT(),
   ncCodes:[{code:'C',name:'COVER',color:''},{code:'M',name:'휴식',color:'#a6e3a1'},{code:'IR',name:'',color:'#cfe0ff'},{code:'MP',name:'',color:'#cfe0ff'},{code:'AS',name:'',color:'#cfe0ff'},{code:'ID',name:'',color:'#cfe0ff'},{code:'PS',name:'',color:'#cfe0ff'}],
   presets:['06:30-15:30','06:30-14:00','07:00-13:00','10:00-19:00','13:30-22:30','15:00-22:30','16:30-22:30'],
@@ -1726,6 +1813,12 @@ function mergeMeta(m) {
     if (!out.attCodes.some(a => a.kind === 'legalwork' || a.name === '법정휴일근무')) { const i = out.attCodes.findIndex(a => a.name === '법정휴일'); out.attCodes.splice(i < 0 ? out.attCodes.length : i + 1, 0, {name:'법정휴일근무', kind:'legalwork'}); }
     out.v = 4; out._migrated = true;
   }
+  if (!(out.v >= 5)) { // 반차 = 근무 (시간 입력) + 반일 휴가 — 2026-12-15 사용자: 반차는 근무하는 것
+    const h = out.attCodes.find(a => a.name === '반차');
+    if (h) h.kind = 'halfwork';
+    else { const i = out.attCodes.findIndex(a => a.name === '연차휴가'); out.attCodes.splice(i < 0 ? out.attCodes.length : i + 1, 0, {name:'반차', kind:'halfwork'}); }
+    out.v = 5; out._migrated = true;
+  }
   return out;
 }
 function normWeek(w, st) { return Object.assign(newWeek(st), w || {}, {start:st}); }
@@ -1790,7 +1883,8 @@ function updUndo() { const u = $('#s-undo'), r = $('#s-redo'); if (u) { u.disabl
 
 /* ---------- 데이터 계산 ---------- */
 function attKind(code) { const a = S.meta.attCodes.find(x => x.name === code); return a ? a.kind : 'work'; }
-const timedKind = k => k === 'work' || k === 'holidaywork' || k === 'legalwork';
+const timedKind = k => k === 'work' || k === 'holidaywork' || k === 'legalwork' || k === 'halfwork';
+const leaveKind = k => k === 'leave' || k === 'halfwork'; // 근태품의 대상
 function isTimed(c) { return !!(c && c.code && timedKind(attKind(c.code)) && c.s != null && c.e != null); }
 function breakSlots(span) { return span >= 510 ? 2 : (span >= 270 ? 1 : 0); }
 function defaultSlots(s, e) { const n = (e - s) / 30, a = new Array(n).fill('C'), b = breakSlots(e - s); if (b) { const st = Math.max(0, Math.floor(n / 2) - Math.floor(b / 2)); for (let i = 0; i < b; i++) a[st + i] = 'M'; } return a; }
@@ -1800,6 +1894,7 @@ function cellC(c) { if (!isTimed(c)) return 0; ensureSlots(c); return c.slots.fi
 function dayOT(p, c, st) {
   const k = c && c.code ? attKind(c.code) : null, wh = cellWH(c);
   if (k === 'work') return {ot:Math.max(0, wh - hrs(p, st) / 5), hw:0, wh};
+  if (k === 'halfwork') return {ot:Math.max(0, wh - hrs(p, st) / 10), hw:0, wh}; // 반차: 하루 기준의 절반만 근무
   if (k === 'holidaywork') return {ot:0, hw:wh, wh};
   if (k === 'legalwork') return {ot:0, hw:0, wh, lw:wh}; // 법정휴일근무: W/H에는 들어가고 연장·한도에서는 빠짐
   return {ot:0, hw:0, wh:0};
@@ -1904,7 +1999,7 @@ function computeNotes(st) {
       if ((p.offDays || []).includes(d) && isTimed(row[d])) offd.push({p, d, msg:`${mdS(addDays(st, d))}(${DAYS[d]}) 희망 휴무 요일에 근무 배정`});
     }
     const segs = []; let cur = null;
-    for (let d = 0; d < 7; d++) { const c = row[d]; if (c && c.code && attKind(c.code) === 'leave') { if (cur && cur.code === c.code && cur.to === d - 1) cur.to = d; else { cur = {code:c.code, from:d, to:d}; segs.push(cur); } } else cur = null; }
+    for (let d = 0; d < 7; d++) { const c = row[d]; if (c && c.code && leaveKind(attKind(c.code))) { if (cur && cur.code === c.code && cur.to === d - 1) cur.to = d; else { cur = {code:c.code, from:d, to:d}; segs.push(cur); } } else cur = null; }
     if (segs.length) leave.push({p, segs, text:segs.map(g => (g.from === g.to ? `${mdS(addDays(st, g.from))}(${DAYS[g.from]})` : `${mdS(addDays(st, g.from))}(${DAYS[g.from]})~${mdS(addDays(st, g.to))}(${DAYS[g.to]})`) + ' ' + g.code).join(', ')});
   }
   return {diff:dif, leave, offd, empty};
@@ -2394,7 +2489,7 @@ function renderReport() {
     for (const st of weeks) {
       const w = S.weeks[st]; if (!w) continue; const row = w.cells[p.id] || {}; if (Object.keys(row).length) { r.wkData++; r.ctrSum += hrs(p, st); }
       const o = weekOT(p, w, st); r.wh += o.wh; r.ot += o.ot; r.hw += o.hw;
-      for (let d = 0; d < 7; d++) { const c = row[d]; if (!c || !c.code) continue; const k = attKind(c.code); if (isTimed(c)) { r.days++; if (d >= 5) r.wkend++; const t = shiftType(c); if (t === 'open' || t === 'full') r.open++; if (t === 'close' || t === 'full') r.close++; } if (k === 'leave') r.leave++; if (k === 'regular') r.reg++; }
+      for (let d = 0; d < 7; d++) { const c = row[d]; if (!c || !c.code) continue; const k = attKind(c.code); if (isTimed(c)) { r.days++; if (d >= 5) r.wkend++; const t = shiftType(c); if (t === 'open' || t === 'full') r.open++; if (t === 'close' || t === 'full') r.close++; } if (leaveKind(k)) r.leave++; if (k === 'regular') r.reg++; }
     }
     r.ctr = hrs(p, f); r.avg = r.wkData ? r.wh / r.wkData : 0; r.diff = r.avg - (r.wkData ? r.ctrSum / r.wkData : r.ctr); rows.push(r);
   }
@@ -2416,7 +2511,7 @@ function renderReport() {
 
 /* ---------- 설정 (스케줄링) ---------- */
 function renderSettings() {
-  const m = S.meta, locked = ['정상','정규휴일','휴무일근무','법정휴일근무'];
+  const m = S.meta, locked = ['정상','정규휴일','휴무일근무','법정휴일근무','반차'];
   const attRows = m.attCodes.map((a, i) => `<tr><td><input type="text" data-att="${i}" data-f="name" value="${esc(a.name)}"${locked.includes(a.name) ? ' disabled title="경고 규칙에 쓰이는 기본 코드예요"' : ''} aria-label="근무형태 이름"></td>
     <td><select data-att="${i}" data-f="kind"${locked.includes(a.name) ? ' disabled' : ''} aria-label="종류">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${a.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
     <td>${locked.includes(a.name) ? '' : `<button type="button" class="ibtn sm danger" data-act="attDel" data-i="${i}">삭제</button>`}</td></tr>`).join('');
@@ -2795,7 +2890,7 @@ function planPdf(r) {
   const md = r.monday, st = `${md.getFullYear()}-${pad(md.getMonth() + 1)}-${pad(md.getDate())}`;
   const cur = viewWeek(st), all = Partners.list(), codes = new Set(S.meta.attCodes.map(a => a.name));
   const dn = i => `${mdSlash(addDays(st, i))}(${'월화수목금토일'[i]})`;
-  const rows = [], warn = r.warn.slice(), unknown = [], newCodes = new Set();
+  const rows = [], warn = r.warn.slice(), unknown = [], newCodes = new Set(), needTime = [];
   if (r.storeCode && S.meta.store.code && r.storeCode !== String(S.meta.store.code)) warn.push(`매장 코드가 달라요: PDF ${r.storeCode} / 앱 ${S.meta.store.code}`);
   for (const row of r.rows) {
     const p = Partners.get('p' + row.emp) || all.find(x => x.empNo === row.emp) || all.find(x => row.name && x.name === row.name);
@@ -2812,7 +2907,14 @@ function planPdf(r) {
         else { c = {code:'정상', s:a, e:b}; const o = old[i]; if (o && o.code === '정상' && o.s === a && o.e === b && Array.isArray(o.slots)) c.slots = o.slots.slice(); }
       } else if (d && d.t === 'l') {
         const lb = codes.has(d.label) ? d.label : PDF_ALIAS[d.label];
-        if (lb && codes.has(lb)) c = {code:lb};
+        if (lb && codes.has(lb)) {
+          c = {code:lb};
+          if (timedKind(attKind(lb))) { /* 반차처럼 시간이 필요한데 PDF에는 시간이 없음 → 이미 넣은 시간은 유지 */
+            const o = old[i];
+            if (o && o.code === lb && o.s != null) { c.s = o.s; c.e = o.e; if (Array.isArray(o.slots)) c.slots = o.slots.slice(); }
+            else needTime.push(`${p.name} ${dn(i)} ${lb}`);
+          }
+        }
         else { c = {code:d.label}; newCodes.add(d.label); }
       }
       if (c) cells[i] = c;
@@ -2823,9 +2925,10 @@ function planPdf(r) {
   }
   const seen = new Set(rows.map(x => x.p.id)), missing = actP(st).filter(p => !seen.has(p.id));
   /* 근무인원 확인: 인트라넷은 반차도 근무 인원에 셈 */
-  const mine = [0, 1, 2, 3, 4, 5, 6].map(i => rows.filter(x => { const c = x.cells[i]; return c && (c.s != null || c.code === '반차'); }).length);
+  const mine = [0, 1, 2, 3, 4, 5, 6].map(i => rows.filter(x => { const c = x.cells[i]; return c && (c.s != null || timedKind(attKind(c.code))); }).length);
   const cntBad = r.counts ? r.counts.map((n, i) => (n != null && n !== mine[i] ? `${dn(i)} 인트라넷 ${n}명 · 가져온 값 ${mine[i]}명` : '')).filter(Boolean) : null;
   const w0 = S.weeks[st], hasData = !!(w0 && Object.values(w0.cells || {}).some(x => Object.keys(x).length));
+  if (needTime.length) warn.push(`인트라넷 PDF에는 반차 근무 시간이 없어요 — 가져온 뒤 근무표에서 시간을 넣어 주세요: ${needTime.join(', ')}`);
   return {st, rows, warn, unknown, missing, newCodes:[...newCodes], mine, cntBad, hasData, done:!!(w0 && w0.status === 'done'), nChg:rows.reduce((n, x) => n + x.chg.length, 0), dn};
 }
 function previewPdf(r, P) {
@@ -3023,6 +3126,156 @@ const IntranetPDF = (() => {
     async read(file) { const buf = file instanceof ArrayBuffer ? file : await file.arrayBuffer(); return parse(await pagesOf(buf)); },
     parse, loadLib
   };
+})();
+
+/* ==================== 매출 데이터 (품목별 일 매출 엑셀) ==================== */
+/* 저장 위치: salesDay/<YYYY-MM-DD> {date, src, rows:'분류코드\tSKU\t품목명\t수량\t매출액' 줄 모음, n, qty, amt, savedAt}
+   - 매장 매출 시스템의 '품목별 매출' 엑셀(머리글: 분류코드·SKU번호·SKU명·수량·매출액 …)을
+     붙여넣기(엑셀에서 복사) 또는 .xlsx 파일로 읽음. 소계·합계 줄은 뺌
+   - 원본 줄을 그대로 저장해 두어 품목 연결 규칙을 고치면 지난 날짜도 다시 계산됨 (STEP 1 매출분석도 같은 데이터를 씀)
+   - 파일은 기기 안에서만 읽고, 파일 자체는 저장하지 않음 */
+const SalesData = (() => {
+  const num = v => { const n = Number(String(v == null ? '' : v).replace(/[,\s원]/g, '')); return Number.isFinite(n) ? n : 0; };
+  const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const isSub = n => /^(소\s*계|합\s*계|총\s*계)$/.test(clean(n));
+
+  /* 엑셀에서 복사한 글(탭 구분, 줄바꿈 있는 칸은 "로 감쌈) → 2차원 배열 */
+  function tsv(text) {
+    const out = []; let row = [], cell = '', q = false;
+    const s = String(text || '').replace(/\r\n?/g, '\n');
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (q) { if (ch === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+      if (ch === '"' && cell === '') { q = true; continue; }
+      if (ch === '\t') { row.push(cell); cell = ''; continue; }
+      if (ch === '\n') { row.push(cell); out.push(row); row = []; cell = ''; continue; }
+      cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); out.push(row); }
+    return out;
+  }
+
+  /* 2차원 배열 → 품목 줄. 머리글(SKU명·수량)을 찾아 열 위치를 정함 */
+  function rowsFrom(grid) {
+    let h = -1, col = null;
+    for (let i = 0; i < Math.min(grid.length, 30); i++) {
+      const r = grid[i].map(x => clean(x).replace(/\s/g, '')), find = (...ns) => { for (const n of ns) { const j = r.indexOf(n); if (j >= 0) return j; } return -1; };
+      const nm = find('SKU명', '품목명', '상품명', '메뉴명'), q = find('수량', '판매수량');
+      if (nm >= 0 && q >= 0) { h = i; col = {cat:find('분류코드'), sku:find('SKU번호', 'SKU', '상품코드'), nm, q, amt:find('매출액', '총매출', '판매금액')}; break; }
+    }
+    if (h < 0) { const e = new Error('no header'); e.code = 'header'; throw e; }
+    const out = []; let cat = '';
+    for (let i = h + 1; i < grid.length; i++) {
+      const r = grid[i], at = k => (col[k] >= 0 ? clean(r[col[k]]) : '');
+      if (col.cat >= 0 && at('cat')) { if (/^합\s*계$/.test(at('cat'))) break; cat = at('cat'); }
+      const name = at('nm'); if (!name || isSub(name)) continue;
+      if (!/\d/.test(at('q'))) continue;
+      out.push({cat, sku:at('sku'), name, qty:num(at('q')), amt:col.amt >= 0 ? num(at('amt')) : 0});
+    }
+    if (!out.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+    return out;
+  }
+
+  /* ---------- .xlsx 읽기 (zip 안의 XML) — 따로 도구를 내려받지 않음 ---------- */
+  async function inflate(bytes) {
+    const ds = new DecompressionStream('deflate-raw');
+    const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  async function unzip(buf) {
+    const u = new Uint8Array(buf), dv = new DataView(buf), files = {};
+    let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) { const x = new Error('not zip'); x.code = 'format'; throw x; }
+    const cnt = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    const td = new TextDecoder();
+    for (let k = 0; k < cnt; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      const name = td.decode(u.subarray(p + 46, p + 46 + nl));
+      files[name] = {method, csize, lo};
+      p += 46 + nl + xl + cl;
+    }
+    const read = async name => {
+      const f = files[name]; if (!f) return null;
+      const s = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), raw = u.subarray(s, s + f.csize);
+      const b = f.method === 0 ? raw : f.method === 8 ? await inflate(raw) : null;
+      return b ? td.decode(b) : null;
+    };
+    return {names:Object.keys(files), read};
+  }
+  const colIdx = ref => { const m = /^([A-Z]+)/.exec(ref || ''); if (!m) return -1; let n = 0; for (const ch of m[1]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  async function xlsx(buf) {
+    const z = await unzip(buf), xml = t => new DOMParser().parseFromString(t, 'application/xml');
+    const tx = el => [...el.getElementsByTagName('t')].map(t => t.textContent).join('');
+    const ssT = await z.read('xl/sharedStrings.xml'), ss = ssT ? [...xml(ssT).getElementsByTagName('si')].map(tx) : [];
+    /* 첫 번째 시트 찾기: workbook.xml의 첫 sheet → rels의 경로 */
+    let path = 'xl/worksheets/sheet1.xml';
+    try {
+      const wb = xml(await z.read('xl/workbook.xml')), sh = wb.getElementsByTagName('sheet')[0];
+      const rid = sh && (sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+      const rels = xml(await z.read('xl/_rels/workbook.xml.rels'));
+      const rel = [...rels.getElementsByTagName('Relationship')].find(r => r.getAttribute('Id') === rid);
+      if (rel) { const t = rel.getAttribute('Target').replace(/^\//, ''); path = t.startsWith('xl/') ? t : 'xl/' + t; }
+    } catch (e) { /* 기본 경로 사용 */ }
+    if (!z.names.includes(path)) path = z.names.filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
+    const st = path && await z.read(path); if (!st) { const x = new Error('no sheet'); x.code = 'format'; throw x; }
+    const grid = [];
+    for (const r of xml(st).getElementsByTagName('row')) {
+      const ri = +r.getAttribute('r') - 1, row = [];
+      for (const c of r.getElementsByTagName('c')) {
+        const ci = colIdx(c.getAttribute('r')), t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        const val = t === 's' ? (ss[+(v && v.textContent)] || '') : t === 'inlineStr' ? tx(c) : v ? v.textContent : '';
+        row[ci < 0 ? row.length : ci] = val;
+      }
+      grid[ri >= 0 ? ri : grid.length] = Array.from(row, x => x == null ? '' : x);
+    }
+    return Array.from(grid, x => x || []);
+  }
+
+  async function fromFile(file) {
+    const buf = await file.arrayBuffer(), head = new Uint8Array(buf.slice(0, 8));
+    if (head[0] === 0xD0 && head[1] === 0xCF) { const e = new Error('xls'); e.code = 'xls'; throw e; }   /* 예전 .xls 형식 */
+    if (!(head[0] === 0x50 && head[1] === 0x4B)) { /* 글 파일(csv·txt)이면 붙여넣기처럼 */
+      const text = new TextDecoder().decode(buf);
+      return rowsFrom(text.includes('\t') ? tsv(text) : text.split(/\r?\n/).map(l => l.split(',')));
+    }
+    if (typeof DecompressionStream === 'undefined') { const e = new Error('old'); e.code = 'old'; throw e; }
+    return rowsFrom(await xlsx(buf));
+  }
+  const fromText = text => rowsFrom(tsv(text));
+  /* 파일 이름이나 글 안의 날짜(2026-12-14, 20261214, 12월 14일) */
+  function guessDate(s, year) {
+    s = String(s || '');
+    let m = /(20\d\d)[-./년\s]*(\d{1,2})[-./월\s]*(\d{1,2})/.exec(s);
+    if (m) return `${m[1]}-${String(+m[2]).padStart(2, '0')}-${String(+m[3]).padStart(2, '0')}`;
+    m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(s);
+    if (m && year) return `${year}-${String(+m[1]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
+    return '';
+  }
+  const pack = rows => rows.map(r => [r.cat, r.sku, r.name, r.qty, r.amt].map(x => String(x).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+  const unpack = s => String(s || '').split('\n').filter(Boolean).map(l => { const [cat, sku, name, qty, amt] = l.split('\t'); return {cat, sku, name, qty:+qty || 0, amt:+amt || 0}; });
+
+  /* 저장된 날짜들: 필요한 범위(가장 이른 요청 날짜 ~ 내일)만 지켜봄 */
+  let days = {}, from = '', unsub = null, ready = false; const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  function need(a) {
+    if (from && from <= a) return; from = a; const r = a, b = key(add(TODAY, 1));
+    if (unsub) { try { unsub(); } catch (e) { /* 무시 */ } unsub = null; }
+    Data.ready.then(() => {
+      if (from !== r) return;
+      unsub = Data.watchRange('salesDay', 'date', r, b, pairs => {
+        const next = {}; for (const [id, d] of pairs) next[id] = days[id] && days[id].savedAt === d.savedAt && days[id].list ? days[id] : Object.assign({}, d, {list:unpack(d.rows)});
+        days = next; ready = true; emit();
+      }, () => { ready = true; emit(); });
+    });
+  }
+  async function save(date, rows, src) {
+    const d = {date, src:String(src || '').slice(0, 80), rows:pack(rows), n:rows.length, qty:rows.reduce((s, r) => s + r.qty, 0), amt:rows.reduce((s, r) => s + r.amt, 0), savedAt:Date.now()};
+    await Data.set('salesDay', date, d);
+    days[date] = Object.assign({}, d, {list:rows}); emit();
+  }
+  async function remove(date) { await Data.del('salesDay', date); delete days[date]; emit(); }
+  return {fromText, fromFile, guessDate, need, save, remove, ready:() => ready, day:k => days[k] || null, dates:() => Object.keys(days).sort(), subscribe(f) { subs.add(f); return () => subs.delete(f); }};
 })();
 
 /* ==================== 현재 프로모션 ==================== */
@@ -3225,6 +3478,298 @@ const PromoView = (() => {
   return {
     show(sub) { const t = TABS.some(x => x[0] === sub) ? sub : 'over'; if (t !== tab) q = ''; tab = t; active = true; render(); },
     hide() { active = false; }
+  };
+})();
+
+/* ==================== 프로모션 성과점검 (STEP 2) ==================== */
+/* 저장 위치
+   - salesDay/<날짜>: 품목별 일 매출 (SalesData)
+   - promoUsd/<프로모션 id> {foodShort:{푸드 이름: 공유 이름}, alias:{마킹명·푸드 이름: [엑셀 품목 이름…]}, updated}
+   - promoCfg/main {reserve:[{id, label, keys:[엑셀 이름에 들어가는 말…], start}], updated}
+   규칙 (2026-12-15 사용자 결정)
+   - 음료 USD = 사이즈(S·T·G·V)·아이스·디카페인·블론드·1/2디카페인·제로시럽 주문을 모두 합친 잔 수
+   - R = 이름이 'R/'로 시작하는 리저브 음료 잔 수
+   - 리저브 프로모션 품목은 런칭일부터 7일 동안만 R 뒤 괄호에 품목별 잔 수: R_79(과테말라3 온두라스2)
+   - 푸드는 공유 이름(줄임말), 0도 표기 */
+const Perf = (() => {
+  let usd = {}, cfg = {reserve:[]}; const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  const copy = o => JSON.parse(JSON.stringify(o || {}));
+  Data.ready.then(() => {
+    Data.watch('promoUsd', pairs => { usd = Object.fromEntries(pairs.map(([id, d]) => [id, copy(d)])); emit(); }, () => {});
+    Data.watch('promoCfg', pairs => { const m = Object.fromEntries(pairs); cfg = Object.assign({reserve:[]}, copy(m.main)); if (!Array.isArray(cfg.reserve)) cfg.reserve = []; emit(); }, () => {});
+  });
+  const ns = s => String(s || '').replace(/\s+/g, '');
+  const SIZE = /^\((?:S|T|G|V|Doppio|Solo|Short|Tall|Grande|Venti|Trenta|Mini|1L)\)\s*/i;
+  const MOD = /^(아이스|디카페인|블론드|1\/2\s*디카페인|1\/2D)\s*/;
+  const baseName = n => String(n || '').trim().replace(SIZE, '');
+  const normDrink = n => { let s = baseName(n).replace(/\s*with\s*제로\s*시럽\s*$/i, '').trim(), m; while ((m = MOD.exec(s))) s = s.slice(m[0].length); return ns(s); };
+  const normFood = n => { let s = String(n || '').trim(); while (/^\([^)]*\)/.test(s)) s = s.replace(/^\([^)]*\)\s*/, ''); return ns(s).replace(/[()]/g, ''); };
+  const isR = n => /^R\//.test(baseName(n));
+  const sum = h => h.reduce((s, r) => s + r.qty, 0);
+  const splitList = v => String(v || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+
+  const promosOn = k => Promo.list().filter(p => p.start <= k && k <= p.end).sort((a, b) => a.start.localeCompare(b.start));
+  function items(p) {
+    const u = p.usd || {}, ov = usd[p.id] || {}, al = ov.alias || {}, fs = ov.foodShort || {};
+    const dm = {}; (p.drinks || []).forEach(d => { if (d && d.mark) dm[d.mark] = d; });
+    const drinks = (u.drinks || []).map(m => {
+      const d = dm[m] || {name:m}, keys = new Set([normDrink(d.name), ...(al[m] || []).map(normDrink)]); keys.delete('');
+      return {key:m, label:m, name:d.name, keys, extra:al[m] || []};
+    });
+    /* '(미니홀)'처럼 끝에 붙은 괄호는 엑셀에 없을 수 있어 빼고도 찾음 — 빼면 다른 푸드와 같아지는 경우(레드/화이트)는 제외 */
+    const strip = f => normFood(String(f).replace(/\s*\([^)]*\)\s*$/, ''));
+    const cnt = {}; (u.foods || []).forEach(f => { const k = strip(f); cnt[k] = (cnt[k] || 0) + 1; });
+    const foods = (u.foods || []).map(f => {
+      const keys = new Set([normFood(f), ...(al[f] || []).map(normFood)]), st = strip(f); if (cnt[st] === 1) keys.add(st); keys.delete('');
+      return {key:f, label:String(fs[f] || '').trim() || f, name:f, keys, extra:al[f] || [], short:String(fs[f] || '').trim()};
+    });
+    return {drinks, foods};
+  }
+  /* 날짜 하루치 계산. 품목 줄의 이름 정리는 한 번만 */
+  const prep = day => { if (!day._n) day._n = day.list.map(r => ({r, d:normDrink(r.name), f:normFood(r.name), R:isR(r.name), b:ns(r.name)})); return day._n; };
+  function calc(k, day) {
+    const rows = day ? prep(day) : [], ps = promosOn(k);
+    const rH = rows.filter(x => x.R);
+    const reserve = (cfg.reserve || []).filter(x => x && x.label).map(x => {
+      const ks = (x.keys || []).map(ns).filter(Boolean), h = rH.filter(y => ks.some(z => y.b.includes(z))).map(y => y.r);
+      const on = !!(x.start && k >= x.start && k <= key(add(parseKey(x.start), 6)));
+      return {id:x.id, label:x.label, keys:x.keys || [], start:x.start || '', on, q:sum(h), hits:h};
+    });
+    const drinks = [], foods = [];
+    for (const p of ps) {
+      const it = items(p);
+      for (const d of it.drinks) { const h = rows.filter(y => d.keys.has(y.d)).map(y => y.r); drinks.push(Object.assign({}, d, {promo:p.id, q:sum(h), hits:h})); }
+      for (const f of it.foods) { const h = rows.filter(y => f.keys.has(y.f)).map(y => y.r); foods.push(Object.assign({}, f, {promo:p.id, q:sum(h), hits:h})); }
+    }
+    return {date:k, has:!!day, promos:ps, R:{q:sum(rH.map(y => y.r)), hits:rH.map(y => y.r)}, reserve, drinks, foods};
+  }
+  function share(c) {
+    const on = c.reserve.filter(x => x.on);
+    const out = [`R_${c.R.q}${on.length ? '(' + on.map(x => x.label + x.q).join(' ') + ')' : ''}`];
+    if (c.drinks.length) out.push('프로모션 음료 USD : ' + c.drinks.map(d => `${d.label} ${d.q}`).join(' / '));
+    if (c.foods.length) out.push('프로모션 푸드 USD : ' + c.foods.map(d => `${d.label} ${d.q}`).join(' / '));
+    return out.join('\n');
+  }
+  const setUsd = (id, patch) => { const n = Object.assign(copy(usd[id]), patch, {updated:Date.now()}); usd[id] = n; emit(); return Data.set('promoUsd', id, n); };
+  const setReserve = list => { const n = Object.assign(copy(cfg), {reserve:list, updated:Date.now()}); cfg = n; emit(); return Data.set('promoCfg', 'main', n); };
+  return {calc, share, items, promosOn, baseName, splitList, setUsd, setReserve, reserve:() => cfg.reserve || [], subscribe(f) { subs.add(f); return () => subs.delete(f); }};
+})();
+
+const PerfView = (() => {
+  let on = false, sel = '', pend = null, open = {}; const st = {inited:false};
+  const dk = k => { const d = parseKey(k); return `${md(d)} (${WD[d.getDay()]})`; };
+  const n1 = v => (Math.round(v * 10) / 10).toLocaleString('ko-KR');
+  const app = () => $('#pf-app');
+  const datesIn = (a, b) => SalesData.dates().filter(k => k >= a && k <= b);
+  function pickDefault() {
+    const ds = SalesData.dates(), y = key(YD);
+    if (sel && (SalesData.day(sel) || !ds.length)) return;
+    sel = ds.includes(y) ? y : ds.length ? ds[ds.length - 1] : y;
+  }
+  /* 한 품목의 비교: 전일 · 직전 7일 평균 · 프로모션 기간 누적. 계산은 날짜마다 한 번만 하도록 기억 */
+  let memo = new Map();
+  const calcOn = d => { const day = SalesData.day(d); if (!day) return null; const id = d + '|' + day.savedAt; if (!memo.has(id)) memo.set(id, Perf.calc(d, day)); return memo.get(id); };
+  const statsFast = (kind, itemKey, k, promo) => {
+    const val = d => { const c = calcOn(d); if (!c) return null; if (kind === 'R') return c.R.q; const arr = kind === 'd' ? c.drinks : kind === 'f' ? c.foods : c.reserve; const x = arr.find(z => (kind === 'r' ? z.id : z.key) === itemKey); return x ? x.q : null; };
+    const prev = val(key(add(parseKey(k), -1)));
+    const w = datesIn(key(add(parseKey(k), -7)), key(add(parseKey(k), -1))).map(val).filter(v => v != null);
+    let cum = null, cn = 0;
+    if (promo) { const ds = datesIn(promo.start, k); cn = ds.length; cum = ds.map(val).filter(v => v != null).reduce((s, v) => s + v, 0); }
+    return {prev, avg:w.length ? w.reduce((s, v) => s + v, 0) / w.length : null, an:w.length, cum, cn};
+  };
+
+  function inputCard() {
+    return `<section class="card pf-in" aria-labelledby="pf-in-h">
+      <div class="ch"><h2 id="pf-in-h">매출 엑셀 넣기</h2><span class="note">하루치 품목별 매출</span></div>
+      <div class="pf-row">
+        <label class="pf-dl">판매일 <input type="date" id="pf-date" value="${esc(key(YD))}" max="${esc(key(TODAY))}"></label>
+        <button type="button" class="ibtn" data-a="file">엑셀 파일 고르기</button>
+        <input type="file" id="pf-file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" hidden>
+      </div>
+      <textarea id="pf-paste" class="pf-paste" rows="2" spellcheck="false" aria-label="엑셀 붙여넣기 칸" placeholder="엑셀에서 Ctrl+A(전체 선택) → Ctrl+C(복사) 한 뒤 여기를 누르고 Ctrl+V(붙여넣기). Mac은 ⌘"></textarea>
+      <div id="pf-msg" class="pf-msg" role="status" hidden></div>
+    </section>`;
+  }
+  function pendHtml() {
+    if (!pend) return '';
+    if (pend.err) return `<p class="pf-bad">${esc(pend.err)}</p>`;
+    const d = $('#pf-date') ? $('#pf-date').value : key(YD), c = Perf.calc(d, {list:pend.rows}), ex = SalesData.day(d);
+    const fd = c.drinks.filter(x => x.hits.length).length, ff = c.foods.filter(x => x.hits.length).length;
+    return `<p><b>✓ ${pend.rows.length.toLocaleString()}개 품목</b>을 읽었어요 · 수량 합계 ${pend.rows.reduce((s, r) => s + r.qty, 0).toLocaleString()} · 리저브 ${c.R.q}잔${c.drinks.length ? ` · 프로모션 음료 ${c.drinks.length}종 중 ${fd}종, 푸드 ${c.foods.length}종 중 ${ff}종 찾음` : ''}</p>
+      ${pend.dateNote ? `<p class="note">${esc(pend.dateNote)}</p>` : ''}
+      ${ex ? `<p class="pf-warn">${esc(dk(d))}에 이미 저장된 자료가 있어요. 저장하면 이 엑셀로 바뀌어요.</p>` : ''}
+      <div class="pf-acts"><button type="button" class="ibtn pri" data-a="save">${esc(dk(d))} 매출로 저장</button><button type="button" class="ibtn" data-a="cancel">취소</button></div>`;
+  }
+  const showPend = () => { const m = $('#pf-msg'); if (!m) return; m.hidden = !pend; m.innerHTML = pendHtml(); };
+  function take(rows, src, guess) {
+    pend = {rows, src};
+    const g = guess || SalesData.guessDate(src, TODAY.getFullYear());
+    if (g && g <= key(TODAY) && $('#pf-date')) { $('#pf-date').value = g; pend.dateNote = `파일 이름의 날짜(${dk(g)})로 판매일을 맞췄어요. 다르면 판매일을 바꿔 주세요.`; }
+    showPend();
+  }
+  const errMsg = e => e && e.code === 'header' ? '머리글(SKU명·수량)을 찾지 못했어요. 엑셀 첫 줄부터 전체를 복사해 주세요.'
+    : e && e.code === 'xls' ? '예전 엑셀 형식(.xls)은 읽을 수 없어요. 엑셀에서 전체 복사해서 붙여 넣어 주세요.'
+    : e && e.code === 'old' ? '이 브라우저에서는 엑셀 파일을 읽을 수 없어요. 엑셀에서 복사해서 붙여 넣어 주세요.'
+    : e && e.code === 'empty' ? '품목 줄을 찾지 못했어요. 품목별 매출 엑셀인지 확인해 주세요.'
+    : '엑셀을 읽지 못했어요. 엑셀에서 전체 복사해서 붙여 넣어 주세요.';
+  function fromText(text, src) {
+    if (!String(text || '').trim()) return;
+    try { take(SalesData.fromText(text), src || '붙여넣기'); } catch (e) { pend = {err:errMsg(e)}; showPend(); }
+  }
+
+  function table(kind, list, c, promo) {
+    const isD = kind === 'd';
+    const cn = promo ? datesIn(promo.start, c.date).length : 0;
+    const body = list.map(x => {
+      const s = statsFast(kind, x.key, c.date, promo), id = kind + ':' + x.key, op = !!open[id];
+      const dl = s.avg == null || Math.abs(x.q - s.avg) < .05 ? '' : x.q - s.avg;
+      return `<tr class="${x.q ? '' : 'zero'}${op ? ' op' : ''}" data-x="${esc(id)}" tabindex="0" aria-expanded="${op}">
+        <th scope="row"><span class="pf-mk">${esc(x.label)}</span>${x.label !== x.name ? `<small>${esc(x.name)}</small>` : ''}</th>
+        <td class="num q">${x.q}</td><td class="num">${s.prev == null ? '–' : s.prev}</td>
+        <td class="num">${s.avg == null ? '–' : n1(s.avg)}${dl === '' ? '' : `<i class="${dl >= 0 ? 'up' : 'down'}">${dl >= 0 ? '▲' : '▼'}${n1(Math.abs(dl))}</i>`}</td>
+        <td class="num">${s.cum == null ? '–' : s.cum.toLocaleString()}</td></tr>
+        ${op ? `<tr class="hit"><td colspan="5">${x.hits.length ? x.hits.map(h => `<span>${esc(h.name)} <b>${h.qty}</b></span>`).join('') : '<span class="note">이 날 엑셀에서 찾은 줄이 없어요 — 안 팔렸거나 엑셀 이름이 달라요</span>'}</td></tr>` : ''}`;
+    }).join('');
+    const miss = list.filter(x => !x.hits.length).map(x => x.label);
+    return `<div class="pf-tw"><table class="pf-t"><thead><tr><th scope="col">${isD ? '마킹명' : '공유 이름'}</th><th scope="col">${esc(md(parseKey(c.date)))}</th><th scope="col">전일</th><th scope="col">7일 평균</th><th scope="col">누적${cn ? ` <small>${cn}일</small>` : ''}</th></tr></thead><tbody>${body}</tbody></table></div>
+      ${miss.length ? `<p class="note pf-miss">엑셀에 없던 품목: ${esc(miss.join(', '))} — 안 팔렸거나 엑셀 이름이 달라요. 이름이 다르면 '이름·연결 설정'에서 엑셀 이름을 추가해 주세요.</p>` : ''}`;
+  }
+
+  function render() {
+    if (!on) return;
+    pickDefault();
+    const ds = SalesData.dates(), c = calcOn(sel) || Perf.calc(sel, null), promo = c.promos[c.promos.length - 1] || Promo.current();
+    $('#pf-sub').textContent = promo ? `${promo.name} · ${md(parseKey(promo.start))} – ${md(parseKey(promo.end))}` : '진행 중인 프로모션 없음';
+    const keepPaste = $('#pf-paste') ? $('#pf-paste').value : '', keepDate = $('#pf-date') ? $('#pf-date').value : '';
+    const i = ds.indexOf(sel), sDay = SalesData.day(sel);
+    const nav = ds.length ? `<section class="pf-nav" aria-label="날짜 고르기">
+        <button type="button" class="ib" data-a="prev" aria-label="이전 날짜"${i <= 0 ? ' disabled' : ''}>‹</button>
+        <select id="pf-sel" aria-label="저장된 날짜">${(sDay ? [] : [sel]).concat(ds).sort().reverse().map(d => `<option value="${d}"${d === sel ? ' selected' : ''}>${esc(dk(d))}${SalesData.day(d) ? '' : ' · 자료 없음'}</option>`).join('')}</select>
+        <button type="button" class="ib" data-a="next" aria-label="다음 날짜"${i < 0 || i >= ds.length - 1 ? ' disabled' : ''}>›</button>
+        ${promo && sel >= promo.start && sel <= promo.end ? `<span class="note">${diff(parseKey(promo.start), parseKey(sel)) + 1}일차 · 저장된 날 ${datesIn(promo.start, promo.end).length}일</span>` : ''}
+        <span class="grow"></span>
+        <button type="button" class="ibtn sm" data-a="names">이름·연결 설정</button>
+        ${sDay ? `<button type="button" class="ibtn sm danger" data-a="del">이 날 지우기</button>` : ''}
+      </section>` : '';
+    let res = '';
+    if (!sDay) res = ds.length ? `<section class="card"><p class="note">${esc(dk(sel))} 자료가 없어요.</p></section>` : `<section class="card pf-empty"><h2>아직 넣은 매출이 없어요</h2><p class="note">위 칸에 매출 엑셀을 붙여 넣으면 프로모션 음료·푸드를 찾아 USD와 공유 문구를 만들어 드려요.</p></section>`;
+    else {
+      const txt = Perf.share(c), on7 = c.reserve.filter(x => x.on);
+      const rs = statsFast('R', 'R', sel, promo);
+      res = `<section class="card pf-share" aria-labelledby="pf-sh-h"><div class="ch"><h2 id="pf-sh-h">공유 문구 · ${esc(dk(sel))}</h2><button type="button" class="ibtn pri" data-a="copy">복사</button></div>
+          <pre id="pf-txt" class="pf-pre">${esc(txt)}</pre>
+          <p class="note">${on7.length ? `리저브 ${esc(on7.map(x => x.label).join('·'))}는 런칭 후 7일이라 괄호로 붙였어요.` : '리저브 프로모션 품목은 런칭일부터 7일 동안 R 뒤에 괄호로 붙어요.'} 0잔도 적어요.</p></section>
+        <div class="pf-grid">
+          ${c.drinks.length ? `<section class="card" aria-labelledby="pf-dh"><div class="ch"><h2 id="pf-dh">음료 USD</h2><span class="badge">${c.drinks.reduce((s, x) => s + x.q, 0)}잔</span></div>${table('d', c.drinks, c, promo)}</section>` : ''}
+          ${c.foods.length ? `<section class="card" aria-labelledby="pf-fh"><div class="ch"><h2 id="pf-fh">푸드 USD</h2><span class="badge">${c.foods.reduce((s, x) => s + x.q, 0)}개</span></div>${table('f', c.foods, c, promo)}</section>` : ''}
+          ${!c.promos.length ? `<section class="card"><p class="note">${esc(dk(sel))}에 진행 중인 프로모션이 없어서 리저브만 셌어요.</p></section>` : ''}
+        </div>
+        <section class="card" aria-labelledby="pf-rh"><div class="ch"><h2 id="pf-rh">리저브</h2><span class="badge">${c.R.q}잔</span><span class="grow"></span><button type="button" class="ibtn sm" data-a="rsv">리저브 품목 설정</button></div>
+          <p class="pf-rline num">R/ 음료 <b>${c.R.q}잔</b> · 전일 ${rs.prev == null ? '–' : rs.prev} · 7일 평균 ${rs.avg == null ? '–' : n1(rs.avg)}</p>
+          ${c.reserve.length ? `<div class="pf-tw"><table class="pf-t"><thead><tr><th scope="col">품목</th><th scope="col">${esc(md(parseKey(sel)))}</th><th scope="col">런칭일</th><th scope="col">공유 문구에 표시</th></tr></thead><tbody>
+            ${c.reserve.map(x => `<tr class="${x.on ? 'on' : ''}"><th scope="row"><span class="pf-mk">${esc(x.label)}</span><small>${esc(x.keys.join(', '))}</small></th><td class="num q">${x.q}</td><td class="num">${x.start ? esc(dk(x.start)) : '–'}</td><td>${x.start ? `${esc(md(parseKey(x.start)))} ~ ${esc(md(add(parseKey(x.start), 6)))}${x.on ? ' <b class="pf-on">표시 중</b>' : ''}` : '–'}</td></tr>`).join('')}</tbody></table></div>`
+          : '<p class="note">등록된 리저브 프로모션 품목이 없어요. \'리저브 품목 설정\'에서 넣어 주세요.</p>'}
+          <details class="pf-rd"><summary>R/ 음료 ${c.R.hits.length}줄 보기</summary><div class="hit">${c.R.hits.map(h => `<span>${esc(h.name)} <b>${h.qty}</b></span>`).join('')}</div></details>
+        </section>`;
+    }
+    app().innerHTML = inputCard() + nav + res;
+    if (keepDate) $('#pf-date').value = keepDate;
+    $('#pf-paste').value = keepPaste; showPend();
+  }
+
+  function namesDialog() {
+    const ps = Perf.promosOn(sel).length ? Perf.promosOn(sel) : (Promo.current() ? [Promo.current()] : []);
+    if (!ps.length) { UI.toast('진행 중인 프로모션이 없어요'); return; }
+    const day = SalesData.day(sel), opts = day ? [...new Set(day.list.map(r => Perf.baseName(r.name)))].sort() : [];
+    const body = `<datalist id="pf-dl">${opts.map(o => `<option value="${esc(o)}">`).join('')}</datalist>
+      <p class="note" style="margin:0 0 10px">엑셀 이름이 프로모션 이름과 달라서 못 찾는 품목은 '추가 엑셀 이름'에 넣어 주세요 (여러 개는 쉼표로). 사이즈·아이스·디카페인·블론드·제로시럽은 알아서 합쳐요.</p>
+      ${ps.map(p => { const it = Perf.items(p); return `<h3 class="pf-dh">${esc(p.name)}</h3>
+        <div class="pf-tw"><table class="pf-t pf-ed"><thead><tr><th>음료</th><th>추가 엑셀 이름</th></tr></thead><tbody>
+          ${it.drinks.map(d => `<tr><th scope="row"><span class="pf-mk">${esc(d.label)}</span><small>${esc(d.name)}</small></th><td><input data-p="${esc(p.id)}" data-al="${esc(d.key)}" list="pf-dl" value="${esc(d.extra.join(', '))}" aria-label="${esc(d.label)} 추가 엑셀 이름"></td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="pf-tw"><table class="pf-t pf-ed"><thead><tr><th>푸드</th><th>공유 이름</th><th>추가 엑셀 이름</th></tr></thead><tbody>
+          ${it.foods.map(f => `<tr><th scope="row">${esc(f.name)}</th><td><input data-p="${esc(p.id)}" data-fs="${esc(f.key)}" value="${esc(f.short)}" placeholder="${esc(f.name)}" maxlength="30" aria-label="${esc(f.name)} 공유 이름"></td><td><input data-p="${esc(p.id)}" data-al="${esc(f.key)}" list="pf-dl" value="${esc(f.extra.join(', '))}" aria-label="${esc(f.name)} 추가 엑셀 이름"></td></tr>`).join('')}
+        </tbody></table></div>`; }).join('')}`;
+    UI.dialog({title:'이름·연결 설정', wide:true, body, buttons:[{label:'취소'}, {label:'저장', pri:true, onClick:root => {
+      const by = {};
+      root.querySelectorAll('input[data-p]').forEach(i => { const o = by[i.dataset.p] = by[i.dataset.p] || {alias:{}, foodShort:{}}; if (i.dataset.al != null) { const v = Perf.splitList(i.value); if (v.length) o.alias[i.dataset.al] = v; } else if (i.value.trim()) o.foodShort[i.dataset.fs] = i.value.trim(); });
+      Promise.all(Object.entries(by).map(([id, o]) => Perf.setUsd(id, o))).then(() => UI.toast('이름·연결을 저장했어요. 지난 날짜도 다시 계산돼요')).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
+    }}]});
+  }
+  function reserveDialog() {
+    const list = JSON.parse(JSON.stringify(Perf.reserve()));
+    const row = x => `<tr data-id="${esc(x.id || uid())}"><td><input data-f="label" value="${esc(x.label || '')}" maxlength="20" placeholder="예: 과테말라" aria-label="공유 문구 이름"></td><td><input data-f="keys" value="${esc((x.keys || []).join(', '))}" placeholder="예: 아티틀란" aria-label="엑셀 이름에 들어가는 말"></td><td><input data-f="start" type="date" value="${esc(x.start || '')}" aria-label="런칭일"></td><td><button type="button" class="ib idel" data-a="rdel" aria-label="지우기">✕</button></td></tr>`;
+    const body = `<p class="note" style="margin:0 0 10px">R/ 음료 중 이름에 '엑셀 이름에 들어가는 말'이 있는 잔을 셉니다 (여러 개는 쉼표로). 런칭일부터 7일 동안 공유 문구 R 뒤 괄호에 붙어요.</p>
+      <div class="pf-tw"><table class="pf-t pf-ed"><thead><tr><th>공유 문구 이름</th><th>엑셀 이름에 들어가는 말</th><th>런칭일</th><th></th></tr></thead><tbody id="pf-rb">${list.map(row).join('')}</tbody></table></div>
+      <button type="button" class="ibtn sm" data-a="radd" style="margin-top:8px">+ 품목 추가</button>`;
+    const {root} = UI.dialog({title:'리저브 프로모션 품목', wide:true, body, buttons:[{label:'취소'}, {label:'저장', pri:true, onClick:r => {
+      const out = [...r.querySelectorAll('#pf-rb tr')].map(tr => ({id:tr.dataset.id, label:tr.querySelector('[data-f=label]').value.trim(), keys:Perf.splitList(tr.querySelector('[data-f=keys]').value), start:tr.querySelector('[data-f=start]').value})).filter(x => x.label);
+      if (out.some(x => !x.keys.length)) { UI.toast('엑셀 이름에 들어가는 말을 적어 주세요'); return false; }
+      Perf.setReserve(out).then(() => UI.toast('리저브 품목을 저장했어요')).catch(() => UI.toast('저장하지 못했어요. 연결을 확인해 주세요'));
+    }}]});
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      if (b.dataset.a === 'rdel') b.closest('tr').remove();
+      if (b.dataset.a === 'radd') { root.querySelector('#pf-rb').insertAdjacentHTML('beforeend', row({})); root.querySelector('#pf-rb tr:last-child input').focus(); }
+    });
+  }
+
+  function init() {
+    if (st.inited) return; st.inited = true;
+    const a = app();
+    a.addEventListener('paste', e => {
+      if (e.target.id !== 'pf-paste') return;
+      const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return;
+      e.preventDefault(); fromText(t, '붙여넣기');
+    });
+    a.addEventListener('input', e => { if (e.target.id === 'pf-paste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; fromText(v, '붙여넣기'); } });
+    a.addEventListener('change', async e => {
+      if (e.target.id === 'pf-date') showPend();
+      if (e.target.id === 'pf-sel') { sel = e.target.value; open = {}; render(); }
+      if (e.target.id === 'pf-file') {
+        const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+        try { take(await SalesData.fromFile(f), f.name); } catch (err) { console.error(err); pend = {err:errMsg(err)}; showPend(); }
+      }
+    });
+    const toggle = tr => { const id = tr.dataset.x; open[id] = !open[id]; render(); const n = app().querySelector(`tr[data-x="${CSS.escape(id)}"]`); if (n) n.focus(); };
+    a.addEventListener('keydown', e => { const tr = e.target.closest && e.target.closest('tr[data-x]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+    a.addEventListener('click', async e => {
+      const tr = e.target.closest('tr[data-x]'); if (tr) { toggle(tr); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const ds = SalesData.dates(), i = ds.indexOf(sel);
+      switch (b.dataset.a) {
+        case 'file': $('#pf-file').click(); break;
+        case 'cancel': pend = null; $('#pf-paste').value = ''; showPend(); break;
+        case 'save': {
+          if (!pend || !pend.rows) break;
+          const d = $('#pf-date').value; if (!d) { UI.toast('판매일을 골라 주세요'); break; }
+          if (d > key(TODAY)) { UI.toast('오늘 이후 날짜는 고를 수 없어요'); break; }
+          b.disabled = true;
+          try { SalesData.need(d); await SalesData.save(d, pend.rows, pend.src); pend = null; $('#pf-paste').value = ''; sel = d; open = {}; render(); UI.toast(`${dk(d)} 매출을 저장했어요`); }
+          catch (err) { b.disabled = false; UI.toast('저장하지 못했어요. 연결을 확인해 주세요'); }
+          break;
+        }
+        case 'prev': if (i > 0) { sel = ds[i - 1]; open = {}; render(); } break;
+        case 'next': if (i >= 0 && i < ds.length - 1) { sel = ds[i + 1]; open = {}; render(); } break;
+        case 'copy': UI.copyText($('#pf-txt').textContent, '공유 문구를 복사했어요'); break;
+        case 'names': namesDialog(); break;
+        case 'rsv': reserveDialog(); break;
+        case 'del': UI.confirm(`${esc(dk(sel))} 매출 자료를 지울까요? 다시 넣으려면 엑셀을 다시 붙여 넣어야 해요.`, () => { const d = sel; SalesData.remove(d).then(() => { sel = ''; render(); UI.toast(`${dk(d)} 자료를 지웠어요`); }).catch(() => UI.toast('지우지 못했어요')); }, '지우기', true); break;
+      }
+    });
+    SalesData.subscribe(() => { memo = new Map(); render(); });
+    Perf.subscribe(() => { memo = new Map(); render(); });
+    Promo.subscribe(() => { memo = new Map(); render(); });
+  }
+  return {
+    show() {
+      on = true; init();
+      const p = Promo.current(); SalesData.need(key(add(p && parseKey(p.start) < add(YD, -40) ? parseKey(p.start) : add(YD, -40), -8)));
+      render();
+    },
+    hide() { on = false; },
+    _sel: () => sel
   };
 })();
 
@@ -3986,7 +4531,7 @@ const renderMe = () => {
       else if (nh < e) { st = '근무 중'; sub = `퇴근까지 ${fmtDur(e - nh)}`; pct = (nh - s) / (e - s); }
       else { st = '퇴근'; sub = `${fmtDur(e - s)} 근무 완료`; pct = 1; }
       mates = Schedule.sel.dayRoster(TDK).working.filter(x => x.p.id !== me.id && x.s < c.e && x.e > c.s).map(x => x.p.name).join(' · ');
-    } else if (c) { time = c.code; st = c.kind === 'leave' ? '휴가' : '휴무'; sub = '오늘은 근무가 없어요'; }
+    } else if (c) { time = c.code; st = c.kind === 'leave' ? '휴가' : c.kind === 'halfwork' ? '반차' : '휴무'; sub = '오늘은 근무가 없어요'; }
     else { time = '미입력'; sub = '오늘 근무가 아직 입력되지 않았어요'; link = '<a href="#schedule">스케줄 열기 ›</a>'; }
   }
   const stEl = $('#me-st'); stEl.textContent = st; stEl.hidden = !st;
@@ -4033,30 +4578,39 @@ $('#olist').innerHTML = orders.map(r => {
   return `<li class="oi${crit ? ' crit' : ''}"><span class="on">${esc(r.name)}</span><span class="oq"><b>+${r.need}</b><small>${esc(r.unit)} 발주 제안</small></span><span class="om">${crit ? `<span class="st-c">${icoC}부족</span>` : `<span class="st-w">${icoW}주의</span>`}<span>${esc(r.cat)}</span><span>재고 ${r.stock} / 적정 ${r.par}${esc(r.unit)}</span></span></li>`;
 }).join('');
 
-/* ---------- 진행 중인 프로모션 (현재 프로모션 데이터 + 음료·푸드 USD) ---------- */
-// USD 숫자는 매출 엑셀 연결 전이라 가상 값 (STEP 1·2에서 실제 판매량으로 교체)
-const mockUsd = (name, base, d) => Math.round(base * (.4 + rnd(name + '|' + key(d)) * 1.2));
-const usdChips = (names, base) => names.map(n => {
-  const q = mockUsd(n, base, YD); let s = 0; for (let j = 1; j <= 7; j++) s += mockUsd(n, base, add(YD, -j));
-  const dl = q - s / 7;
-  return `<li><b>${esc(n)}</b><span class="ucq">${q}</span><i class="${dl >= 0 ? 'up' : 'down'}">${dl >= 0 ? '▲' : '▼'}${Math.abs(dl).toFixed(1)}</i></li>`;
+/* ---------- 진행 중인 프로모션 (현재 프로모션 데이터 + 음료·푸드 USD) ----------
+   USD는 프로모션 성과점검에 넣은 매출 엑셀 기준: 어제(없으면 가장 최근 저장일) 판매 · 직전 7일(저장된 날) 평균 대비 */
+const usdChips = (list, prevs) => list.map(x => {
+  const ps = prevs.map(c => { const arr = c[x.kind]; const y = arr.find(z => z.key === x.key); return y ? y.q : null; }).filter(v => v != null);
+  let dl = ps.length ? x.q - ps.reduce((s, v) => s + v, 0) / ps.length : null; if (dl != null && Math.abs(dl) < .05) dl = null;
+  return `<li><b>${esc(x.label)}</b><span class="ucq">${x.q}</span>${dl == null ? '' : `<i class="${dl >= 0 ? 'up' : 'down'}">${dl >= 0 ? '▲' : '▼'}${Math.abs(dl).toFixed(1)}</i>`}</li>`;
 }).join('');
 const renderPromoCard = () => {
   const ps = curPromos();
   $('#p-badge').textContent = ps.length;
   if (!Promo.ready()) { $('#promo').innerHTML = '<p class="note">프로모션 정보를 불러오는 중이에요…</p>'; return; }
+  const yk = key(YD), saved = SalesData.dates().filter(d => d <= yk);
   $('#promo').innerHTML = ps.length ? ps.map(p => {
-    const total = diff(p.start, p.end) + 1, done = Math.min(total, diff(p.start, TODAY) + 1), u = p.doc.usd || {drinks:[], foods:[]}, rq = qtyOn('r1', YD);
+    const total = diff(p.start, p.end) + 1, done = Math.min(total, diff(p.start, TODAY) + 1), u = p.doc.usd || {drinks:[], foods:[]};
+    const ds = saved.filter(d => d >= key(p.start)), dk = ds[ds.length - 1];
+    let usdHtml = '';
+    if (dk) {
+      const c = Perf.calc(dk, SalesData.day(dk)), mine = c.drinks.filter(x => x.promo === p.id).map(x => Object.assign({kind:'drinks'}, x)), foods = c.foods.filter(x => x.promo === p.id).map(x => Object.assign({kind:'foods'}, x));
+      const prevs = SalesData.dates().filter(d => d < dk && d >= key(add(parseKey(dk), -7))).map(d => Perf.calc(d, SalesData.day(d)));
+      usdHtml = `<p class="lbl">${dk === yk ? '어제' : esc(md(parseKey(dk)))} 판매 USD${prevs.length ? ` · 직전 ${prevs.length}일 평균 대비` : ''}</p>
+      <div class="ugrp"><span class="ul">음료 ${mine.length}</span><ul class="uchips num">${usdChips(mine, prevs)}</ul></div>
+      <div class="ugrp"><span class="ul">푸드 ${foods.length}</span><ul class="uchips num">${usdChips(foods, prevs)}</ul></div>
+      <div class="rsv num"><span class="chip">리저브</span><span>${dk === yk ? '어제' : esc(md(parseKey(dk)))} 리저브 음료 <b>${c.R.q}잔</b></span><a class="plink" href="#promo">성과점검 ›</a></div>`;
+    } else usdHtml = `<p class="lbl">판매 USD</p><p class="note">음료 ${u.drinks.length}종 · 푸드 ${u.foods.length}종 — <a href="#promo">프로모션 성과점검</a>에 매출 엑셀을 붙여 넣으면 실제 판매량이 나와요.</p>
+      <div class="rsv num"><span class="chip">리저브</span><span class="note">매출 엑셀을 넣으면 리저브 잔 수도 나와요</span><a class="plink" href="#nowpromo">레시피·푸드·MD 보기 ›</a></div>`;
     return `<div style="display:grid;gap:14px">
       <div class="ptop"><a class="pname" href="#nowpromo">${esc(p.name)}</a><span class="note num">${md(p.start)} – ${md(p.end)} · ${done}/${total}일차 · ${rel(p.end)}</span></div>
       <div class="prog" role="img" aria-label="기간 ${Math.round(done / total * 100)}% 경과"><i style="width:${(done / total * 100).toFixed(1)}%"></i></div>
-      <p class="lbl">어제 판매 USD · 직전 7일 평균 대비 <span class="vchip">가상 숫자</span></p>
-      <div class="ugrp"><span class="ul">음료 ${u.drinks.length}</span><ul class="uchips num">${usdChips(u.drinks, 14)}</ul></div>
-      <div class="ugrp"><span class="ul">푸드 ${u.foods.length}</span><ul class="uchips num">${usdChips(u.foods, 5)}</ul></div>
-      <div class="rsv num"><span class="chip">리저브</span><span>어제 리저브 음료 <b>${rq}잔</b></span><a class="plink" href="#nowpromo">레시피·푸드·MD 보기 ›</a></div>
+      ${usdHtml}
     </div>`;
   }).join('') : '<p class="note">진행 중인 프로모션이 없어요. 프로모션 공지 PDF를 채팅에 올려 주시면 등록해 드려요.</p>';
 };
+SalesData.need(key(add(YD, -8))); SalesData.subscribe(renderPromoCard); Perf.subscribe(renderPromoCard);
 renderPromoCard();
 
 /* ---------- 주요 이벤트 (자동 + 캘린더의 외부요인·매장이슈) ---------- */
@@ -4482,12 +5036,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [], orderLog = [], calRepeat = [], calEvent = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -4500,14 +5054,14 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
   }
   /* Claude가 만든 업데이트 파일: {app:'workspace-update', v:1, title, made, docs:{'order/chart':{…}, 'promos/<id>':{…}}} */
-  const UP_OK = /^(order|promos|promoState|calendar|calEvent)\/[\w\-.~:@+]+$/;
-  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트'};
+  const UP_OK = /^(order|promos|promoState|calendar|calEvent|promoUsd|promoCfg)\/[\w\-.~:@+]+$/;
+  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트', promoUsd:'프로모션 성과 이름 설정', promoCfg:'리저브 프로모션 품목'};
   function applyUpdate(text) {
     const o = parse(text); if (!o) return;
     if (o.app !== 'workspace-update' || !o.docs || typeof o.docs !== 'object') { UI.toast('업데이트 파일이 아니에요'); return; }
@@ -4603,7 +5157,7 @@ const renderPage = p => {
 };
 
 /* ==================== 라우팅 ==================== */
-const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크'}; PAGES.forEach(p => TITLES[p.id] = p.title);
+const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크', perf:'프로모션 성과점검'}; PAGES.forEach(p => TITLES[p.id] = p.title);
 const closeNav = () => { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); };
 let lastView = '';
 const route = () => {
@@ -4613,6 +5167,7 @@ const route = () => {
   else if (h === 'settings' || h.startsWith('settings-')) { view = 'settings'; sub = h === 'settings' ? 'partners' : h.slice(9); navId = 'settings'; }
   else if (h === 'nowpromo' || h.startsWith('nowpromo-')) { view = 'nowpromo'; sub = h === 'nowpromo' ? 'over' : h.slice(9); navId = 'nowpromo'; }
   else if (h === 'order') { view = 'order'; navId = 'order'; }
+  else if (h === 'promo') { view = 'perf'; navId = 'promo'; }
   else if (PAGES.some(p => p.id === h)) { view = 'page'; navId = h; }
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#view-home').hidden = view !== 'home';
@@ -4621,7 +5176,9 @@ const route = () => {
   $('#view-settings').hidden = view !== 'settings';
   $('#view-nowpromo').hidden = view !== 'nowpromo';
   $('#view-order').hidden = view !== 'order';
+  $('#view-perf').hidden = view !== 'perf';
   if (view !== 'order') OrderView.hide(); else OrderView.show();
+  if (view !== 'perf') PerfView.hide(); else PerfView.show();
   if (view !== 'nowpromo') PromoView.hide(); else PromoView.show(sub);
   if (view !== 'schedule') Schedule.hide();
   if (view !== 'settings') Settings.hide();
@@ -4647,7 +5204,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView};
 
 }
 </script>
