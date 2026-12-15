@@ -711,6 +711,23 @@ html.gated, html.gated body{overflow:hidden}
 .sch .hochip{display:inline-block;vertical-align:2px;margin-left:6px;font-size:12px;font-weight:800;color:var(--red);background:var(--redbg);padding:3px 9px;border-radius:999px}
 .sch .dpill.hol{color:var(--red)}.sch .dpill.hol.on{color:#fff}
 .sch .mday.hol h3 b{color:var(--red)}
+/* 인트라넷 PDF 가져오기 미리보기 */
+.pi-h{margin:0 0 4px;font-size:15px}.pi-st{margin:0 0 6px;font-size:13.5px;color:var(--mute)}
+.pi-ok{margin:0 0 8px;color:var(--green);font-weight:700;font-size:13.5px}
+.pi-bad{margin:0 0 8px;color:var(--red);font-weight:700;font-size:13.5px}
+.pi-new{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.pi-warn{margin:0 0 10px;padding:8px 10px 8px 26px;border-radius:10px;background:var(--warnbg);font-size:13px;display:grid;gap:3px}
+.pi-scroll{overflow:auto;max-height:46vh;border:1px solid var(--line);border-radius:10px}
+.pi-t{width:100%;border-collapse:collapse;font-size:12.5px;min-width:620px}
+.pi-t th,.pi-t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}
+.pi-t thead th{position:sticky;top:0;background:var(--tile);font-size:12px;color:var(--mute);z-index:1}
+.pi-t tbody th{text-align:left;font-weight:700}
+.pi-t td.chg{background:var(--mint)}
+.pi-tm{font-variant-numeric:tabular-nums;line-height:1.2;display:inline-block}
+.pi-lb{font-size:11.5px;font-weight:700;color:var(--mute)}.pi-lb.k-leave{color:var(--green)}.pi-x{color:var(--line)}
+.pi-notes{margin-top:8px;font-size:13px}.pi-notes summary{cursor:pointer;font-weight:700;color:var(--green)}.pi-notes ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+@media (max-width:760px){.pi-scroll{max-height:34vh}}
+.pi-reg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;flex-wrap:wrap}
 </style>
 <style>
 /* ===== 현재 프로모션 ===== */
@@ -1961,7 +1978,7 @@ function renderMobile() {
       ${rest.length ? `<p class="mrest">${rest.map(({p, c}) => `${esc(p.name)}(${esc(c.code)})`).join(' · ')}</p>` : ''}</section>`;
   }).join('');
   return `<section class="shead"><div><h1>${weekLabel(st)}</h1><div class="sub">${mdS(st)}(월) ~ ${mdS(addDays(st, 6))}(일) ${lk ? '<span class="sbadge done">등록 완료</span>' : S.weeks[st] ? '<span class="sbadge draft">작성 중</span>' : '<span class="sbadge">미작성</span>'}</div></div></section>
-    <div class="mbar"><button type="button" class="ibtn" data-act="mPrev" aria-label="이전 주">◀</button><button type="button" class="ibtn" data-act="mThis">이번 주</button><button type="button" class="ibtn" data-act="mNext" aria-label="다음 주">▶</button><span class="grow"></span><button type="button" class="ibtn sm" data-act="mEdit">편집 화면</button></div>
+    <div class="mbar"><button type="button" class="ibtn" data-act="mPrev" aria-label="이전 주">◀</button><button type="button" class="ibtn" data-act="mThis">이번 주</button><button type="button" class="ibtn" data-act="mNext" aria-label="다음 주">▶</button><span class="grow"></span><button type="button" class="ibtn sm" data-act="pdfImp">PDF 가져오기</button><button type="button" class="ibtn sm" data-act="mEdit">편집 화면</button></div>
     ${ps.length ? '' : '<div class="sempty"><p>등록된 파트너가 없어요.</p><a class="ibtn pri" href="#settings-partners">파트너 등록하러 가기</a></div>'}
     <div class="mweek">${days}</div>
     <p class="hint">휴대폰에서는 보기 전용이에요. 고치려면 '편집 화면'을 누르거나 PC에서 열어 주세요.</p>`;
@@ -2004,6 +2021,7 @@ function renderBoard() {
   const tools = `<div class="toolbar">
     <button type="button" class="ibtn sm" id="s-undo" data-act="undo">↶ 실행 취소</button><button type="button" class="ibtn sm" id="s-redo" data-act="redo">↷ 다시</button>
     <span class="sep"></span>
+    <button type="button" class="ibtn sm" data-act="pdfImp" title="인트라넷 '주간 근무 스케줄' PDF를 올리면 그 주에 자동으로 넣어요">인트라넷 PDF 가져오기</button>
     <button type="button" class="ibtn sm" data-act="copyPrev">지난주 복사</button>
     <button type="button" class="ibtn sm" data-act="applyReq">신청 다시 반영</button>
     <button type="button" class="ibtn sm danger" data-act="reset">이번 주 비우기</button>
@@ -2566,6 +2584,7 @@ document.addEventListener('click', e => {
     case 'share': openShare(); break;
     case 'selrow': S.selRow = S.selRow === el.dataset.p ? null : el.dataset.p; document.querySelectorAll('#s-grid tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.pid === S.selRow)); break;
     case 'openDay': openDay(el.dataset.date); break;
+    case 'pdfImp': pickPdf(); break;
     case 'copyPrev': { const pw = S.weeks[addDays(f, -7)];
       if (!pw || !Object.values(pw.cells).some(r => Object.keys(r).length)) { toast('지난주에 짠 스케줄이 없어요'); break; }
       if (isLocked(f)) { toast('등록 완료로 잠긴 주예요'); break; }
@@ -2740,6 +2759,92 @@ async function remapPartner(oldId, newId) {
   }
 }
 
+/* ---------- 인트라넷 주간 근무 스케줄 PDF 가져오기 ----------
+   IntranetPDF.read → 미리보기(바뀌는 칸·경고·근무인원 확인) → 적용(실행 취소 가능, 등록 완료 표시 선택)
+   - 파트너는 사번(id = 'p' + 사번)으로 찾고, 없으면 이름으로
+   - PDF에 있는 파트너의 그 주 칸은 PDF 내용으로 바꿈 (출퇴근이 같으면 휴식 위치는 그대로)
+   - 특이사항은 PDF에 글이 있는 날만 바꿈 */
+const PDF_ALIAS = {'연차': '연차휴가', '휴무': '정규휴일', '정휴': '정규휴일', '법휴': '법정휴일'};
+function pickPdf() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    toast('PDF를 읽는 중이에요…');
+    let r;
+    try { r = await IntranetPDF.read(f); }
+    catch (e) { console.error(e); toast(e && e.code === 'nolib' ? (window.WS_WEB ? 'PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요' : '여기서는 PDF를 읽을 수 없어요. 새 앱(웹 주소)에서 해 주세요') : e && e.code === 'format' ? '인트라넷 주간 근무 스케줄 PDF가 아닌 것 같아요' : 'PDF를 읽지 못했어요'); return; }
+    if (!S.loaded) { toast('스케줄을 아직 불러오는 중이에요. 잠시 뒤 다시 해 주세요'); return; }
+    previewPdf(r, planPdf(r));
+  });
+  inp.click();
+}
+function planPdf(r) {
+  const md = r.monday, st = `${md.getFullYear()}-${pad(md.getMonth() + 1)}-${pad(md.getDate())}`;
+  const cur = viewWeek(st), all = Partners.list(), codes = new Set(S.meta.attCodes.map(a => a.name));
+  const dn = i => `${mdSlash(addDays(st, i))}(${'월화수목금토일'[i]})`;
+  const rows = [], warn = r.warn.slice(), unknown = [], newCodes = new Set();
+  if (r.storeCode && S.meta.store.code && r.storeCode !== String(S.meta.store.code)) warn.push(`매장 코드가 달라요: PDF ${r.storeCode} / 앱 ${S.meta.store.code}`);
+  for (const row of r.rows) {
+    const p = Partners.get('p' + row.emp) || all.find(x => x.empNo === row.emp) || all.find(x => row.name && x.name === row.name);
+    if (!p) { unknown.push(row); continue; }
+    if (row.name && p.name !== row.name) warn.push(`사번 ${row.emp}: 앱 이름 '${p.name}', PDF 이름 '${row.name}'`);
+    const h = Partners.hoursAt(p, st); if (row.hours && h && +h !== +row.hours) warn.push(`${p.name}: 근무유형이 앱은 주${h}h, PDF는 주${row.hours}h예요 (설정 › 파트너에서 맞춰 주세요)`);
+    const old = (cur.cells && cur.cells[p.id]) || {}, cells = {}, chg = [];
+    row.days.forEach((d, i) => {
+      let c = null;
+      if (d && d.t === 'w') {
+        let a = d.s, b = d.e;
+        if (a % 30 || b % 30) { warn.push(`${p.name} ${dn(i)}: ${hm(a)}~${hm(b)}을 30분 단위로 맞췄어요`); a = Math.round(a / 30) * 30; b = Math.round(b / 30) * 30; }
+        if (b <= a || a < SS || b > SE) warn.push(`${p.name} ${dn(i)}: ${hm(d.s)}~${hm(d.e)}은 넣을 수 없는 시간이라 비웠어요`);
+        else { c = {code:'정상', s:a, e:b}; const o = old[i]; if (o && o.code === '정상' && o.s === a && o.e === b && Array.isArray(o.slots)) c.slots = o.slots.slice(); }
+      } else if (d && d.t === 'l') {
+        const lb = codes.has(d.label) ? d.label : PDF_ALIAS[d.label];
+        if (lb && codes.has(lb)) c = {code:lb};
+        else { c = {code:d.label}; newCodes.add(d.label); }
+      }
+      if (c) cells[i] = c;
+      const o = old[i], same = (!o && !c) || (o && c && o.code === c.code && (o.s == null ? null : o.s) === (c.s == null ? null : c.s) && (o.e == null ? null : o.e) === (c.e == null ? null : c.e));
+      if (!same) chg.push(i);
+    });
+    rows.push({p, cells, chg});
+  }
+  const seen = new Set(rows.map(x => x.p.id)), missing = actP(st).filter(p => !seen.has(p.id));
+  /* 근무인원 확인: 인트라넷은 반차도 근무 인원에 셈 */
+  const mine = [0, 1, 2, 3, 4, 5, 6].map(i => rows.filter(x => { const c = x.cells[i]; return c && (c.s != null || c.code === '반차'); }).length);
+  const cntBad = r.counts ? r.counts.map((n, i) => (n != null && n !== mine[i] ? `${dn(i)} 인트라넷 ${n}명 · 가져온 값 ${mine[i]}명` : '')).filter(Boolean) : null;
+  const w0 = S.weeks[st], hasData = !!(w0 && Object.values(w0.cells || {}).some(x => Object.keys(x).length));
+  return {st, rows, warn, unknown, missing, newCodes:[...newCodes], mine, cntBad, hasData, done:!!(w0 && w0.status === 'done'), nChg:rows.reduce((n, x) => n + x.chg.length, 0), dn};
+}
+function previewPdf(r, P) {
+  const short = c => !c ? '<span class="pi-x">·</span>' : c.s != null ? `<span class="pi-tm">${hm(c.s)}<br>${hm(c.e)}</span>` : `<span class="pi-lb k-${P.newCodes.includes(c.code) ? 'leave' : attKind(c.code)}">${esc(c.code)}</span>`;
+  const state = !P.hasData ? '이 주는 지금 비어 있어요.' : `${P.done ? '이미 <b>등록 완료</b>된 주예요. ' : '작성 중인 주예요. '}${P.nChg ? `바뀌는 칸 <b>${P.nChg}개</b>는 아래에 초록으로 표시했어요.` : '지금 내용과 PDF가 같아요 (바뀌는 칸 없음).'}`;
+  const cnt = !r.counts ? '' : !P.cntBad.length ? `<p class="pi-ok">✓ 근무인원이 인트라넷과 같아요 (${r.counts.join(' · ')})</p>` : `<p class="pi-bad">근무인원이 다른 날이 있어요: ${esc(P.cntBad.join(', '))}</p>`;
+  const warns = P.warn.concat(P.unknown.map(u => `앱에 없는 파트너: ${u.name || '이름 없음'} (사번 ${u.emp}) — 설정 › 파트너에 추가한 뒤 다시 가져오면 들어가요`), P.missing.length ? [`PDF에 없는 파트너: ${P.missing.map(p => p.name).join(', ')} — 그 주 칸은 그대로 둬요`] : []);
+  const notes = r.notes.map((n, i) => n ? `<li><b>${P.dn(i)}</b> ${esc(n)}</li>` : '').join('');
+  const body = `<p class="pi-h"><b>${weekLabel(P.st)}</b> ${mdS(P.st)}(월) ~ ${mdS(addDays(P.st, 6))}(일) · 파트너 ${P.rows.length}명</p>
+    <p class="pi-st">${state}</p>${cnt}
+    ${P.newCodes.length ? `<p class="pi-new">근무형태에 없던 <b>${P.newCodes.map(esc).join(', ')}</b> → '휴가' 종류로 추가해서 넣어요 (스케줄링 › 설정 › 근무형태에서 바꿀 수 있어요)</p>` : ''}
+    ${warns.length ? `<ul class="pi-warn">${warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
+    <div class="pi-scroll"><table class="pi-t"><thead><tr><th>파트너</th>${[0, 1, 2, 3, 4, 5, 6].map(i => `<th>${P.dn(i)}</th>`).join('')}</tr></thead>
+      <tbody>${P.rows.map(x => `<tr><th>${esc(x.p.name)}</th>${[0, 1, 2, 3, 4, 5, 6].map(i => `<td class="${P.hasData && x.chg.includes(i) ? 'chg' : ''}">${short(x.cells[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${notes ? `<details class="pi-notes"><summary>특이사항 ${r.notes.filter(Boolean).length}일</summary><ul>${notes}</ul></details>` : ''}
+    <label class="pi-reg"><input type="checkbox" id="pi-reg" checked> 인트라넷 등록 완료로 표시 <span class="muted">(이후 바뀐 칸을 '변경'으로 추적해요)</span></label>`;
+  UI.dialog({title:'인트라넷 스케줄 가져오기', wide:true, body, buttons:[{label:'취소'}, {label:P.rows.length ? '가져오기' : '닫기', pri:true, onClick:root => {
+    if (!P.rows.length) return;
+    const reg = !!(root.querySelector('#pi-reg') || {}).checked;
+    const add = P.newCodes.filter(n => !S.meta.attCodes.some(a => a.name === n));
+    if (add.length) { for (const n of add) S.meta.attCodes.push({name:n, kind:'leave'}); markDirty('meta'); }
+    mutate('인트라넷 PDF 가져오기', [P.st], () => {
+      const w = getWeek(P.st, true); w.notes = w.notes || {};
+      for (const x of P.rows) w.cells[x.p.id] = x.cells;
+      r.notes.forEach((n, i) => { if (n) w.notes[i] = n; });
+      if (reg) { w.status = 'done'; w.registered = regSnapshot(w); w.registeredAt = Date.now(); }
+    });
+    delete S.unlocked[P.st]; S.mweek = P.st; setFocus(P.st);
+    toast(`${weekLabel(P.st)} 스케줄을 가져왔어요. Ctrl+Z로 되돌릴 수 있어요`);
+  }}]});
+}
+
 /* ---------- 홈·캘린더용 셀렉터 ---------- */
 const sel = {
   cellOn(pid, date) { const c = cellAt(pid, date); if (!c || !c.code) return null; return {code:c.code, kind:attKind(c.code), timed:isTimed(c), s:c.s, e:c.e, shift:shiftType(c)}; },
@@ -2784,8 +2889,127 @@ return {
     };
   },
   _weeks: () => Object.keys(S.weeks).sort(),
+  _week: st => (S.weeks[st] ? clone(S.weeks[st]) : null),
   _postText: st => postText(st), _weekTable: st => weekTable(st)
 };
+})();
+
+/* ==================== 인트라넷 주간근무스케줄 PDF 읽기 ====================
+   인트라넷 '주간 근무 스케줄' 인쇄(PDF)를 글자 위치로 읽어 스케줄 형태로 돌려줌.
+   - 날짜 칸: '출/퇴근' 머리 7개의 가로 위치
+   - 파트너: 왼쪽 사번(8자리) 줄 = 퇴근 줄, 그 위 이름 줄 = 출근 줄 (휴무는 '정규휴일' 같은 글자)
+   - 특이사항: 날짜 머리와 '출/퇴근' 머리 사이 글자를 칸별로 이어 붙임
+   - 근무인원: 아래 '근무인원' 줄 (가져온 뒤 맞는지 확인용)
+   PDF 원본은 저장하지 않고, 읽은 결과만 씀 */
+const IntranetPDF = (() => {
+  const VER = '6.5.438';
+  let lib = null;
+  async function loadLib() {
+    if (lib) return lib;
+    const bases = [];
+    try { bases.push(new URL('vendor/pdfjs/', location.href).href); } catch (e) { /* 무시 */ }
+    bases.push(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${VER}/legacy/build/`);
+    let last = null;
+    for (const b of bases) {
+      try {
+        const m = await import(b + 'pdf.min.mjs');
+        m.GlobalWorkerOptions.workerSrc = b + 'pdf.worker.min.mjs';
+        lib = {m, cmap: b.includes('vendor/pdfjs') ? b + 'cmaps/' : `https://cdn.jsdelivr.net/npm/pdfjs-dist@${VER}/cmaps/`};
+        return lib;
+      } catch (e) { last = e; }
+    }
+    throw Object.assign(new Error('PDF 도구를 불러오지 못했어요'), {cause: last, code: 'nolib'});
+  }
+  async function pagesOf(buf) {
+    const {m, cmap} = await loadLib();
+    const doc = await m.getDocument({data: new Uint8Array(buf), cMapUrl: cmap, cMapPacked: true, isEvalSupported: false}).promise;
+    const out = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i), vp = pg.getViewport({scale: 1}), tc = await pg.getTextContent();
+      out.push({h: vp.height, items: tc.items.filter(it => it.str && it.str.trim()).map(it => ({s: it.str, x: it.transform[4], y: vp.height - it.transform[5], w: it.width || 0}))});
+    }
+    try { await doc.destroy(); } catch (e) { /* 무시 */ }
+    return out;
+  }
+
+  const TIME = /^(\d{1,2}):(\d{2})$/;
+  const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+  const cx = it => it.x + it.w / 2;
+  /* 같은 줄 글자 묶기 (y 차이 tol 안) */
+  function lines(items, tol) {
+    const ls = [];
+    for (const it of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
+      const l = ls.find(l => Math.abs(l.y - it.y) < tol);
+      if (l) l.items.push(it); else ls.push({y: it.y, items: [it]});
+    }
+    for (const l of ls) l.items.sort((a, b) => a.x - b.x);
+    return ls.sort((a, b) => a.y - b.y);
+  }
+  const joinLine = its => its.reduce((s, it, k) => { if (!k) return it.s; const p = its[k - 1], gap = it.x - (p.x + p.w); return s + (gap > 1.5 ? ' ' : '') + it.s; }, '');
+
+  function parse(pages) {
+    const p0 = pages[0]; if (!p0) throw new Error('빈 PDF예요');
+    const all = pages.flatMap(p => p.items), text = all.map(i => i.s).join(' ');
+    /* 날짜 칸 */
+    const heads = p0.items.filter(i => i.s.replace(/\s/g, '') === '출/퇴근').sort((a, b) => a.x - b.x);
+    if (heads.length < 7) throw Object.assign(new Error('인트라넷 주간 근무 스케줄 형식이 아니에요'), {code: 'format'});
+    const cols = heads.slice(0, 7).map(cx), sp = med(cols.slice(1).map((c, i) => c - cols[i])) || 40;
+    const left = cols[0] - sp / 2, right = cols[6] + sp / 2;
+    const colOf = it => { const c = cx(it); if (c < left || c > right) return -1; return Math.max(0, Math.min(6, Math.round((c - cols[0]) / sp))); };
+    const headY = heads[0].y;
+    /* 날짜 · 연도 */
+    const dl = lines(p0.items.filter(i => /\d{1,2}\/\d{1,2}\s*\(/.test(i.s)), 3)[0];
+    const dates = dl ? [...joinLine(dl.items).matchAll(/(\d{1,2})\/(\d{1,2})\s*\(([월화수목금토일])\)/g)].map(m => ({m: +m[1], d: +m[2], w: m[3]})) : [];
+    if (!dates.length) throw Object.assign(new Error('날짜를 찾지 못했어요'), {code: 'format'});
+    const pm = text.match(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/), base = pm ? new Date(+pm[1], +pm[2] - 1, +pm[3]) : new Date();
+    const y0 = base.getFullYear(), pick = [y0 - 1, y0, y0 + 1].map(y => new Date(y, dates[0].m - 1, dates[0].d)).sort((a, b) => Math.abs(a - base) - Math.abs(b - base))[0];
+    const mon = new Date(pick.getFullYear(), pick.getMonth(), pick.getDate());
+    const dateTop = dl.y;
+    /* 특이사항 */
+    const notes = Array(7).fill('');
+    const nItems = p0.items.filter(i => i.y > dateTop + 2 && i.y < headY - 2 && colOf(i) >= 0 && i.x >= left - 1);
+    for (let c = 0; c < 7; c++) {
+      const ls = lines(nItems.filter(i => colOf(i) === c), 2.5).map(l => joinLine(l.items));
+      notes[c] = ls.reduce((s, l) => !s ? l : s + (/[A-Za-z0-9)]$/.test(s) && /^[가-힣]/.test(l) ? ' ' : '') + l, '').trim();
+    }
+    /* 파트너 줄 */
+    const rows = [], warn = [];
+    for (const pg of pages) {
+      const its = pg.items;
+      const emps = its.filter(i => /^\d{8}$/.test(i.s.trim()) && cx(i) < left).sort((a, b) => a.y - b.y);
+      for (const emp of emps) {
+        const endY = emp.y;
+        const nm = its.filter(i => cx(i) < left && /^[가-힣]{2,5}$/.test(i.s.trim()) && i.y < endY - 6 && i.y > endY - 30).sort((a, b) => b.y - a.y);
+        const nameIt = nm.find(i => !/^(점장|부점장|수퍼바이저|바리스타|파트너|직급)$/.test(i.s.trim())) || null;
+        const startY = nameIt ? nameIt.y : endY - 17;
+        const meta = its.filter(i => cx(i) < left && i.y > startY + 2 && i.y < endY - 2).map(i => i.s.trim());
+        const hm = meta.join(' ').match(/주\s*(\d+(?:\.\d+)?)\s*h/i);
+        const role = meta.find(t => /점장|부점장|수퍼바이저|바리스타/.test(t)) || '';
+        const tok = (c, yy) => joinLine(its.filter(i => colOf(i) === c && Math.abs(i.y - yy) < 3).sort((a, b) => a.x - b.x)).trim();
+        const days = [];
+        for (let c = 0; c < 7; c++) {
+          const a = tok(c, startY), b = tok(c, endY), ta = a.match(TIME), tb = b.match(TIME);
+          if (ta && tb) days.push({t: 'w', s: +ta[1] * 60 + +ta[2], e: +tb[1] * 60 + +tb[2]});
+          else if (a && !ta && a !== '--:--') days.push({t: 'l', label: a.replace(/\s+/g, '')});
+          else if (b && !tb && b !== '--:--') days.push({t: 'l', label: b.replace(/\s+/g, '')});
+          else { if (ta || tb) warn.push(`${nameIt ? nameIt.s : emp.s} ${c + 1}번째 날: 출근·퇴근 중 하나만 있어요`); days.push(null); }
+        }
+        rows.push({emp: emp.s.trim(), name: nameIt ? nameIt.s.trim() : '', role, hours: hm ? +hm[1] : null, days});
+      }
+    }
+    if (!rows.length) throw Object.assign(new Error('파트너 줄을 찾지 못했어요'), {code: 'format'});
+    /* 근무인원 (확인용) */
+    let counts = null;
+    const cl = p0.items.find(i => i.s.replace(/\s/g, '') === '근무인원');
+    if (cl) { const v = p0.items.filter(i => Math.abs(i.y - cl.y) < 3 && colOf(i) >= 0 && /^\d+$/.test(i.s.trim())); if (v.length >= 7) { counts = Array(7).fill(null); for (const i of v) counts[colOf(i)] = +i.s.trim(); } }
+    const sm = p0.items.find(i => i.s.includes('매장명')), sl = sm ? joinLine(p0.items.filter(i => Math.abs(i.y - sm.y) < 3).sort((a, b) => a.x - b.x)) : '';
+    const store = (sl.match(/매장명\s*:\s*([^\[\]]+?)\s*\[\s*(\d+)\s*\]/) || []);
+    return {monday: mon, dates, notes, rows, counts, warn, store: store[1] ? store[1].trim() : '', storeCode: store[2] || '', printed: pm ? `${pm[1]}-${String(pm[2]).padStart(2, '0')}-${String(pm[3]).padStart(2, '0')}` : ''};
+  }
+  return {
+    async read(file) { const buf = file instanceof ArrayBuffer ? file : await file.arrayBuffer(); return parse(await pagesOf(buf)); },
+    parse, loadLib
+  };
 })();
 
 /* ==================== 현재 프로모션 ==================== */
@@ -4351,7 +4575,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF};
 
 }
 </script>
