@@ -1298,7 +1298,7 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .gm-miss{background:var(--warnbg);border-color:color-mix(in srgb,var(--goldf) 50%,var(--line));font-size:14px;color:var(--ink)}
 .gm-miss b{color:var(--gold);margin-right:6px}
 .gm-info{display:grid;gap:12px}
-.gm-ig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gm-ig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .gm-ig fieldset{margin:0;border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;display:grid;gap:8px;align-content:start;min-width:0}
 .gm-ig legend{padding:0 6px;font-size:14px;font-weight:800}.gm-ig legend small{font-size:11.5px;font-weight:600;color:var(--mute);margin-left:4px}
 .gm-ig .sv-iw input{font-size:16px;min-height:40px}
@@ -1338,15 +1338,16 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .gm-hist summary b{font-size:17px}.gm-hist summary b::before{content:'▸ ';color:var(--green)}.gm-hist[open] summary b::before{content:'▾ '}
 .gm-hist[open]{gap:12px}
 .gm-hist td.down{color:var(--red);font-weight:700}
+.gm-hist tr.gm-tot th,.gm-hist tr.gm-tot td{background:var(--mint);font-weight:800;border-top:2px solid var(--green);border-bottom:0}
+.gm-hist tr.gm-tot th small{display:inline;margin-left:4px;font-size:11.5px;color:var(--mute);font-weight:600}
 .gm-cfg{display:grid;gap:10px}
 .gm-cfg h3{margin:6px 0 0;font-size:15px;font-weight:800}.gm-cfg h3 small{font-size:12px;font-weight:600;color:var(--mute);margin-left:6px}
 .gm-cfg .sv-f label > span:first-child{font-size:12.5px}
 .gm-cfg .sv-iw input{font-size:15px;min-height:38px}
 .gm-cfg select{font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 10px}
 .gm-ct input{width:100%;min-width:90px;box-sizing:border-box;font:inherit;font-size:13.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-height:32px}
-@media (max-width:1100px){.gm-ig{grid-template-columns:1fr 1fr}.gm-ig fieldset:last-child{grid-column:1/-1}}
 @media (max-width:700px){
-  .gm-ig{grid-template-columns:1fr}.gm-ig fieldset:last-child{grid-column:auto}
+  .gm-ig{grid-template-columns:1fr}
   .gm-t th[scope=row]{min-width:132px;max-width:150px}
   .gm-t th[scope=row] small{display:none}
   .gm-tw{max-height:none}
@@ -5314,7 +5315,8 @@ const FoodView = (() => {
                  ship:{own, baemin, coupang, ddang}, util:{'YYYY-MM': 전사 수도광열비 증감}, aop:{'YYYY-MM':{rep, promo}}, def:{mix, dlv, note}, updated}
      gamagam/<YYYY-MM> {m, mix:{bev, food, md}, dlv:{on, ratio, own, baemin, coupang, ddang}, equip:{add, end}, adj:{계정: 금액}, use:{계정:'adj'|'auto'}, memo, updated}
    - 회사 숫자(손익·원가율·AOP·임차 조건)는 코드에 두지 않음: 업데이트 파일이나 화면에서 넣음
-   - 회사 시트와 다른 점: 매출 조정값을 넣으면 원가·로열티 등도 그 매출로 계산 (회사 시트는 '자동예측 매출' 기준) */
+   - 회사 시트와 다른 점: 매출 조정값을 넣으면 원가·로열티 등도 그 매출로 계산 (회사 시트는 '자동예측 매출' 기준)
+     매출원가 3개(상품·제품·조정)는 직전 3개월 손익의 원가율 평균 × 예상 매출 (2026-12-15 사용자 요청, 회사 시트의 Sales mix × 원가율 대신) */
 const PL = (() => {
   /* [id, 이름, 들여쓰기, 표시] — 손익표 순서 */
   const ACC = [['sales', '매출액', 0], ['salesGoods', '상품매출액', 1, 'x'], ['salesProd', '제품매출액', 1, 'x'],
@@ -5404,10 +5406,15 @@ const PL = (() => {
     const auto = {}, how = {}, warn = {};
     const sa = salesAuto(m, P); auto.sales = sa.v; how.sales = sa.how;
     const fin1 = k => (use[k] === 'adj' && adj[k] != null ? adj[k] : auto[k]);
-    const S = R(fin1('sales') || 0), {mix, dlv, equip} = I;
-    auto.cGoods = R(S * mix.food * (rate.goodsFood || 0) + S * mix.md * (rate.goodsMd || 0)); how.cGoods = `매출 × (푸드 ${pc(mix.food)} × ${pc(rate.goodsFood)} + MD ${pc(mix.md)} × ${pc(rate.goodsMd)})`;
-    auto.cProd = R(S * mix.bev * (rate.prod || 0)); how.cProd = `매출 × 음료 ${pc(mix.bev)} × ${pc(rate.prod)}`;
-    auto.cAdj = R(S * (rate.adj || 0)); how.cAdj = `매출 × 전사 ${pc(rate.adj, 2)}`;
+    const S = R(fin1('sales') || 0), {dlv, equip} = I;
+    /* 매출원가: 직전 3개월(있는 달만) 손익의 매출 대비 원가율을 평균 내어 예상 매출에 곱함 */
+    const p3 = [3, 2, 1].map(i => shift(m, -i)).filter(x => { const a = actual(x); return a && a.sales > 0; });
+    const lb3 = p3.length === 3 && +p3[0].slice(5) <= +p3[2].slice(5) ? `${+p3[0].slice(5)}~${+p3[2].slice(5)}월` : p3.map(x => +x.slice(5) + '월').join('·');
+    for (const k of ['cGoods', 'cProd', 'cAdj']) {
+      if (!p3.length) { auto[k] = 0; how[k] = '직전 3개월 손익 없음 — 손익표를 넣어 주세요'; continue; }
+      const r = p3.reduce((a, x) => { const v = actual(x); return a + (v[k] || 0) / v.sales; }, 0) / p3.length;
+      auto[k] = R(S * r); how[k] = `${p3.length < 3 ? `직전 ${p3.length}개월만 · ` : ''}${lb3} 원가율 평균 ${pc(r, 2)} × 매출`;
+    }
     for (const k of LABOR) { auto[k] = pv(k); how[k] = '인사비 시뮬레이션 값을 조정값에 (안 넣으면 전월)'; }
     for (const k of ['tel', 'tax', 'ins', 'supply']) { auto[k] = pv(k); how[k] = '전월 그대로'; }
     const pr = k => (P && P.sales ? pv(k) / P.sales : 0);
@@ -5432,7 +5439,7 @@ const PL = (() => {
     for (const k of LEAF) if (k !== 'sales' && P && use[k] !== 'adj') { const d = auto[k] - pv(k); if (Math.abs(d) >= 300000 && Math.abs(d) >= .3 * Math.abs(pv(k))) warn[k] = true; }
     const missing = [];
     if (!P) missing.push(`${+pm.slice(5)}월 손익 실적`);
-    if (!C.rate) missing.push('원가율'); if (!lease) missing.push('임차 조건'); if (util == null) missing.push(`${+m.slice(5)}월 수도광열비 전사 증감`); if (!aop) missing.push(`${+m.slice(5)}월 AOP 수선비·판촉비`);
+    if (!lease) missing.push('임차 조건'); if (util == null) missing.push(`${+m.slice(5)}월 수도광열비 전사 증감`); if (!aop) missing.push(`${+m.slice(5)}월 AOP 수선비·판촉비`);
     if (dlv.on && !(ship.own || ship.baemin || ship.coupang || ship.ddang)) missing.push('딜리버리 평균 운반비');
     const laborIn = LABOR.filter(k => use[k] === 'adj' && adj[k] != null).length;
     return {m, pm, P, A, auto:AT, fin:FT, how, warn, I, adj, use, S, salesSrc:sa.src, missing, laborIn, memo:g.memo || ''};
@@ -5489,16 +5496,11 @@ const ClosingView = (() => {
     ].join('')}</section>`;
   }
   function infoCard(c) {
-    const {mix, dlv, equip, fromDef} = c.I, C = PL.cfg() || {}, L = C.lease, P = c.P;
+    const {dlv, equip, fromDef} = c.I, C = PL.cfg() || {}, L = C.lease;
     const fld = (k, l, v, unit, cls) => `<label class="${cls || ''}"><span>${l}</span><span class="sv-iw"><input data-k="${k}" inputmode="decimal" value="${esc(v)}" aria-label="${esc(l)}"><i>${unit}</i></span></label>`;
-    const sum = mix.bev + mix.food + mix.md, bad = Math.abs(sum - 1) > .0005;
-    const pm = +c.pm.slice(5), [y, mm] = c.m.split('-').map(Number), k = typeof SalesKpi !== 'undefined' ? SalesKpi.month(y, mm - 1) : null;
-    const hint = [P && P.sales && P.salesProd != null ? `${pm}월 손익: 음료(제품) ${pc(P.salesProd / P.sales)} · 푸드+MD(상품) ${pc(P.salesGoods / P.sales)}` : '', k && k.mix != null ? `이번 달 매출분석 푸드 믹스 ${k.mix.toFixed(1)}%` : ''].filter(Boolean).join(' · ');
     const LT = {fee:'① 변동(수수료)', min:'② 변동(최저보장)', fixed:'③ 고정', mix:'④ 복합'};
     return `<section class="card gm-info" aria-labelledby="gm-it"><div class="ch"><h2 id="gm-it">매장정보 · ${+c.m.slice(5)}월</h2><span class="note">예상 월 누계로 넣어요 (오늘까지 실적 + 남은 날 예상)</span></div>
       <div class="gm-ig">
-        <fieldset><legend>Sales Mix <small>MPP·BI 매출현황</small></legend><div class="sv-f gm-f3">${fld('mix.bev', '음료', p100(mix.bev), '%')}${fld('mix.food', '푸드', p100(mix.food), '%')}${fld('mix.md', 'MD', p100(mix.md), '%')}</div>
-          <p class="note${bad ? ' pf-bad' : ''}">합계 ${(sum * 100).toFixed(2)}%${bad ? ' — 100%가 되게 맞춰 주세요' : ''}${fromDef.mix ? ` · 기본값(${esc((C.def && C.def.note) || '이전 값')})이에요` : ''}</p>${hint ? `<p class="note">${esc(hint)}</p>` : ''}</fieldset>
         <fieldset><legend>딜리버리 <small>MPP 딜리버스 · 채널별 [성공] 건수</small></legend>
           <div class="seg gm-seg"><button type="button" data-dlv="1"${dlv.on ? ' aria-pressed="true"' : ''}>운영 O</button><button type="button" data-dlv="0"${!dlv.on ? ' aria-pressed="true"' : ''}>운영 X</button></div>
           ${dlv.on ? `<div class="sv-f gm-f3">${fld('dlv.ratio', '매출비율', p100(dlv.ratio), '%')}${fld('dlv.own', '자사', nfmt(dlv.own), '건')}${fld('dlv.baemin', '배민', nfmt(dlv.baemin), '건')}${fld('dlv.coupang', '쿠팡이츠', nfmt(dlv.coupang), '건')}${fld('dlv.ddang', '땡겨요', nfmt(dlv.ddang), '건')}</div>${fromDef.dlv ? `<p class="note">기본값(${esc((C.def && C.def.note) || '이전 값')})이에요</p>` : ''}` : '<p class="note">운영하지 않으면 운반비는 전월 그대로예요.</p>'}</fieldset>
@@ -5509,7 +5511,7 @@ const ClosingView = (() => {
   }
   function table(c) {
     const P = c.P, A = c.A, F = c.fin, AU = c.auto, S = F.sales, hasA = !!A;
-    const sumHow = {cogs:'상품 + 제품 + 조정', gp:'매출액 − 매출원가', ctrl:'인건비 + 기타경비', labor:'급료및수당 ~ 교육훈련비', other:'통신비 ~ 운반비', ctrlP:'매출총이익 − 관리가능경비', fixed:'임차료 + 수선비 + 감가상각비 + 판촉비 + 로열티', opex:'관리가능경비 + 관리불능경비', cp:'관리가능이익 − 관리불능경비'};
+    const sumHow = {cogs:'상품 + 제품 + 조정 (직전 3개월 원가율 평균)', gp:'매출액 − 매출원가', ctrl:'인건비 + 기타경비', labor:'급료및수당 ~ 교육훈련비', other:'통신비 ~ 운반비', ctrlP:'매출총이익 − 관리가능경비', fixed:'임차료 + 수선비 + 감가상각비 + 판촉비 + 로열티', opex:'관리가능경비 + 관리불능경비', cp:'관리가능이익 − 관리불능경비'};
     const dcell = (k, a, b) => { if (a == null || b == null) return '<td class="num">–</td>'; const d = a - b; return `<td class="num ${d === 0 ? '' : (d > 0) === PL.PROFIT.has(k) ? 'up' : 'down'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${fw(Math.abs(d))}</td>`; };
     const rows = PL.ACC.filter(a => !a[3]).map(([k, l, lv]) => {
       const leaf = PL.LEAF.includes(k), useAdj = c.use[k] === 'adj' && c.adj[k] != null, isL = PL.LABOR.includes(k);
@@ -5534,15 +5536,23 @@ const ClosingView = (() => {
     if (!ms.length) return '';
     const kp = m => { if (typeof SalesKpi === 'undefined') return null; const [yy, mm] = m.split('-').map(Number), k = SalesKpi.month(yy, mm - 1); return k.act.length === k.list.length ? k.net : null; };
     const anyK = ms.some(m => kp(m) != null && PL.actual(m));
+    const T = {n:0, sales:0, gp:0, labor:0, ctrlP:0, cp:0, gn:0, gfin:0, gdiff:0, dn:0, kn:0, kSales:0, kNet:0};
     const rows = ms.map(m => {
       const A = PL.actual(m), g = PL.month(m) ? PL.calc(m) : null, k = kp(m);
+      if (A) { T.n++; for (const f of ['sales', 'gp', 'labor', 'ctrlP', 'cp']) T[f] += A[f] || 0; }
+      if (g) { T.gn++; T.gfin += g.fin.cp; if (A) { T.dn++; T.gdiff += g.fin.cp - A.cp; } }
+      if (k != null && A) { T.kn++; T.kSales += A.sales; T.kNet += k; }
       return `<tr${m === sel ? ' class="on"' : ''}><th scope="row"><button type="button" class="lnk" data-go="${m}">${+m.slice(5)}월</button></th>
         <td class="num">${A ? fw(A.sales) : '–'}</td><td class="num">${A ? pct(A.gp, A.sales) : '–'}</td><td class="num">${A ? pct(A.labor, A.sales) : '–'}</td><td class="num">${A ? fw(A.ctrlP) : '–'}</td>
         <td class="num ${A && A.cp < 0 ? 'down' : ''}">${A ? fw(A.cp) : '–'}</td><td class="num">${g ? fw(g.fin.cp) : '–'}</td><td class="num">${g && A ? `${g.fin.cp - A.cp >= 0 ? '+' : '−'}${fw(Math.abs(g.fin.cp - A.cp))}` : '–'}</td>
         ${anyK ? `<td class="num">${k != null ? fw(k) : '–'}</td><td class="num">${k != null && A ? pct(A.sales, k) : '–'}</td>` : ''}</tr>`;
     }).join('');
+    const sg = v => `${v >= 0 ? '+' : '−'}${fw(Math.abs(v))}`;
+    const tot = T.n || T.gn ? `<tr class="gm-tot"><th scope="row">계 <small>${T.n}개월</small></th><td class="num">${T.n ? fw(T.sales) : '–'}</td><td class="num">${T.n ? pct(T.gp, T.sales) : '–'}</td><td class="num">${T.n ? pct(T.labor, T.sales) : '–'}</td><td class="num">${T.n ? fw(T.ctrlP) : '–'}</td>
+        <td class="num ${T.cp < 0 ? 'down' : ''}">${T.n ? fw(T.cp) : '–'}</td><td class="num">${T.gn ? fw(T.gfin) : '–'}</td><td class="num">${T.dn ? sg(T.gdiff) : '–'}</td>
+        ${anyK ? `<td class="num">${T.kn ? fw(T.kNet) : '–'}</td><td class="num">${T.kn ? pct(T.kSales, T.kNet) : '–'}</td>` : ''}</tr>` : '';
     return `<details class="card gm-hist" id="gm-hist"><summary><span class="sv-ch"><b>${y}년 월별 실적</b><span class="note">손익표 실적과 가마감 최종값 비교</span></span></summary>
-      <div class="pf-tw"><table class="pf-t"><thead><tr><th>월</th><th>매출액</th><th>매출총이익률</th><th>인건비율</th><th>관리가능이익</th><th>점포공헌이익</th><th>가마감 최종</th><th>가마감 − 실제</th>${anyK ? '<th>영업캘린더 순매출</th><th>손익 ÷ 영업캘린더</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div></details>`;
+      <div class="pf-tw"><table class="pf-t"><thead><tr><th>월</th><th>매출액</th><th>매출총이익률</th><th>인건비율</th><th>관리가능이익</th><th>점포공헌이익</th><th>가마감 최종</th><th>가마감 − 실제</th>${anyK ? '<th>영업캘린더 순매출</th><th>손익 ÷ 영업캘린더</th>' : ''}</tr></thead><tbody>${rows}</tbody><tfoot>${tot}</tfoot></table></div>${T.gn ? `<p class="note">가마감 최종 합계는 가마감을 작성한 ${T.gn}개월, 오차 합계는 실적과 가마감이 둘 다 있는 ${T.dn}개월 기준이에요.</p>` : ''}</details>`;
   }
 
   function cfgDialog() {
@@ -5553,8 +5563,8 @@ const ClosingView = (() => {
       <h3>임차 조건 <small>모든 달 공통</small></h3><div class="sv-f">
         <label><span>임차유형</span><select id="c-lt">${[['fee', '① 변동(수수료)'], ['min', '② 변동(최저보장)'], ['fixed', '③ 고정'], ['mix', '④ 복합']].map(([k, l]) => `<option value="${k}"${L.type === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         ${f('c-lf', '고정임차료 (③·④)', nfmt(L.fixed), '원')}${f('c-lp', '임차수수료 (①·②·④)', p100(L.fee, 3), '%')}${f('c-lm', '최저보장액 (②)', nfmt(L.min), '원')}${f('c-lg', '관리비', nfmt(L.mgmt), '원')}</div>
-      <h3>원가율 · 수수료 <small>원가_FY 탭 / 전사 기준</small></h3><div class="sv-f">
-        ${f('c-rp', '제품매출원가율 (음료)', p100(rt.prod, 4), '%')}${f('c-rf', '상품매출원가율 (푸드)', p100(rt.goodsFood, 4), '%')}${f('c-rm', '상품매출원가율 (MD)', p100(rt.goodsMd, 4), '%')}${f('c-ra', '조정매출원가율 (전사)', p100(rt.adj, 4), '%')}${f('c-rr', '로열티', p100(rt.royalty == null ? .06 : rt.royalty, 2), '%')}${f('c-rd', '딜리버리 매출 임차수수료', p100(rt.dlvFee == null ? .04 : rt.dlvFee, 2), '%')}</div>
+      <h3>수수료 <small>매출원가는 직전 3개월 손익 원가율 평균으로 계산해요</small></h3><div class="sv-f">
+        ${f('c-rr', '로열티', p100(rt.royalty == null ? .06 : rt.royalty, 2), '%')}${f('c-rd', '딜리버리 매출 임차수수료', p100(rt.dlvFee == null ? .04 : rt.dlvFee, 2), '%')}</div>
       <h3>딜리버리 평균 운반비 <small>운반비 탭 · 건당</small></h3><div class="sv-f">${f('c-so', '자사', nfmt(sh.own), '원')}${f('c-sb', '배민', nfmt(sh.baemin), '원')}${f('c-sc', '쿠팡이츠', nfmt(sh.coupang), '원')}${f('c-sd', '땡겨요', nfmt(sh.ddang), '원')}</div>
       <h3>${y}년 월별 <small>수광비 탭 전사 증감 · 수선비_판촉비(AOP) 탭의 우리 매장 값</small></h3>
       <div class="pf-tw"><table class="pf-t gm-ct"><thead><tr><th>월</th><th>수도광열비 증감 (%p)</th><th>AOP 수선비 (원)</th><th>AOP 판촉비 (원)</th></tr></thead><tbody>
@@ -5565,7 +5575,7 @@ const ClosingView = (() => {
       const numIn = (el, old, isPct) => { if (!ch(el)) return old; const n = nparse(el.value); if (n == null) return null; if (Number.isNaN(n)) throw el; return isPct ? n / 100 : n; };
       try {
         C.lease = {type:v('c-lt').value, fixed:numIn(v('c-lf'), L.fixed), fee:numIn(v('c-lp'), L.fee, true), min:numIn(v('c-lm'), L.min), mgmt:numIn(v('c-lg'), L.mgmt)};
-        C.rate = {prod:numIn(v('c-rp'), rt.prod, true), goodsFood:numIn(v('c-rf'), rt.goodsFood, true), goodsMd:numIn(v('c-rm'), rt.goodsMd, true), adj:numIn(v('c-ra'), rt.adj, true), royalty:numIn(v('c-rr'), rt.royalty == null ? .06 : rt.royalty, true), dlvFee:numIn(v('c-rd'), rt.dlvFee == null ? .04 : rt.dlvFee, true)};
+        C.rate = Object.assign({}, rt, {royalty:numIn(v('c-rr'), rt.royalty == null ? .06 : rt.royalty, true), dlvFee:numIn(v('c-rd'), rt.dlvFee == null ? .04 : rt.dlvFee, true)});
         C.ship = {own:numIn(v('c-so'), sh.own), baemin:numIn(v('c-sb'), sh.baemin), coupang:numIn(v('c-sc'), sh.coupang), ddang:numIn(v('c-sd'), sh.ddang)};
         C.util = C.util || {}; C.aop = C.aop || {};
         r.querySelectorAll('[data-u]').forEach(el => { const m = el.dataset.u, n = numIn(el, C.util[m], true); if (n == null) delete C.util[m]; else C.util[m] = n; });
@@ -5605,8 +5615,8 @@ const ClosingView = (() => {
       if (n == null) { delete g.adj[f]; delete g.use[f]; } else { g.adj[f] = Math.round(n); g.use[f] = 'adj'; }
     } else {
       const n = nparse(raw); if (Number.isNaN(n)) { UI.toast('숫자로 넣어 주세요'); render(); return; }
-      g.mix = Object.assign({}, I.mix, g.mix); g.dlv = Object.assign({}, I.dlv, g.dlv); g.equip = Object.assign({}, I.equip, g.equip);
-      const pctF = (grp === 'mix') || (grp === 'dlv' && f === 'ratio');
+      g.dlv = Object.assign({}, I.dlv, g.dlv); g.equip = Object.assign({}, I.equip, g.equip);
+      const pctF = grp === 'dlv' && f === 'ratio';
       g[grp][f] = n == null ? 0 : pctF ? n / 100 : Math.round(n);
     }
     try { await PL.saveMonth(sel, g); } catch (e) { UI.toast('저장하지 못했어요. 연결을 확인해 주세요'); }
@@ -5636,7 +5646,7 @@ const ClosingView = (() => {
       const u = e.target.closest('[data-use]');
       if (u) { const g = JSON.parse(JSON.stringify(PL.month(sel) || {})); g.use = g.use || {}; g.use[u.dataset.use] = g.use[u.dataset.use] === 'adj' ? 'auto' : 'adj'; try { await PL.saveMonth(sel, g); } catch (err) { UI.toast('저장하지 못했어요'); } return; }
       const dv = e.target.closest('[data-dlv]');
-      if (dv) { const g = JSON.parse(JSON.stringify(PL.month(sel) || {})), I = PL.inputs(sel); g.dlv = Object.assign({}, I.dlv, g.dlv, {on:dv.dataset.dlv === '1'}); if (!g.mix) g.mix = I.mix; try { await PL.saveMonth(sel, g); } catch (err) { UI.toast('저장하지 못했어요'); } return; }
+      if (dv) { const g = JSON.parse(JSON.stringify(PL.month(sel) || {})), I = PL.inputs(sel); g.dlv = Object.assign({}, I.dlv, g.dlv, {on:dv.dataset.dlv === '1'}); try { await PL.saveMonth(sel, g); } catch (err) { UI.toast('저장하지 못했어요'); } return; }
       const b = e.target.closest('[data-a]'); if (!b) return;
       switch (b.dataset.a) {
         case 'file': $('#gm-file').click(); break;
