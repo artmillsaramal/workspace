@@ -162,6 +162,7 @@ html.gated, html.gated body{overflow:hidden}
   <a href="#schedule"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>스케줄링</a>
   <a href="#closing"><svg viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h12l-2.4 4.5L17 13H5"/></svg>가마감</a>
   <p class="nav-sec">공통</p>
+  <a href="#library"><svg viewBox="0 0 24 24"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v6M9.5 14l2.5 2.5 2.5-2.5"/></svg>자료실</a>
   <a href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>설정<span class="st">파트너·데이터</span></a>
  </nav>
  <div class="foot">
@@ -1371,6 +1372,49 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .gm-chk ul{display:grid;gap:4px;font-size:13.5px}.gm-chk li{padding:6px 10px;border-radius:8px;background:var(--tile)}.gm-chk li.law{background:var(--warnbg)}.gm-chk li.warn{background:var(--redbg)}.gm-chk li b{margin-right:6px}
 .fd-pl li.bad{color:var(--red);font-weight:700}
 </style>
+<style>
+/* ===== 자료실 ===== */
+#lb-app > *{min-width:0}
+.lb-top{display:grid;gap:12px}
+.lb-bar{display:flex;gap:8px;align-items:center}
+.lb-bar input{flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:var(--panel);color:var(--ink)}
+.lb-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lb-chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;min-height:34px;padding:0 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.lb-chips button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.lb-top .note{margin:0}
+.lb-list{display:grid;gap:0;padding-top:6px;padding-bottom:6px}
+.lb-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.lb-row:last-child{border-bottom:0}
+.lb-ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.02em;background:var(--tile);color:var(--mute)}
+.lb-ic.k-pdf{background:color-mix(in srgb,var(--red) 14%,var(--panel));color:var(--red)}
+.lb-ic.k-ppt{background:color-mix(in srgb,#d2691e 16%,var(--panel));color:light-dark(#a24b12,#f0a36a)}
+.lb-ic.k-xls{background:var(--mint);color:var(--green)}
+.lb-ic.k-doc{background:color-mix(in srgb,#2f6fb3 14%,var(--panel));color:light-dark(#255b94,#8db8e8)}
+.lb-m{min-width:0}
+.lb-m b{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.lb-m small{display:block;margin-top:2px;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.lb-m small em{font-style:normal;font-weight:700;color:var(--green);margin-right:6px}
+.lb-m p{margin:4px 0 0;font-size:13px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.lb-a{display:flex;gap:6px}
+.lb-a .ibtn{white-space:nowrap}
+.lb-empty{padding:18px 0;display:grid;gap:4px}.lb-empty .note{margin:0}
+.lb-f{display:grid;gap:4px;margin:0 0 10px}
+.lb-f span{font-size:13px;font-weight:700;color:var(--mute);overflow-wrap:anywhere}
+.lb-f input,.lb-f textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px;background:var(--panel);color:var(--ink)}
+.lb-qc{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.lb-ul{display:grid;gap:2px;max-height:46vh;overflow:auto}
+.lb-pg{display:block;height:6px;border-radius:3px;background:var(--tile);overflow:hidden}
+.lb-pg b{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.lb-pg.bad b{background:var(--red);width:100%!important}
+.lb-warn{margin:6px 0 0;font-size:13px;color:var(--red)}
+#view-library.drop #lb-app{outline:2px dashed var(--green);outline-offset:6px;border-radius:14px}
+@media (max-width:560px){
+ .lb-row{grid-template-columns:40px minmax(0,1fr);row-gap:8px}
+ .lb-ic{width:40px;height:40px}
+ .lb-a{grid-column:2}
+ .lb-bar .ibtn{padding:0 12px}
+}
+</style>
 <main class="view sch" id="view-schedule" hidden>
  <div class="s-top"><div class="s-ttl"><h1 class="s-h">스케줄링</h1><span class="s-store" id="s-store"></span></div><nav class="stabs" id="s-tabs" aria-label="스케줄링 메뉴"></nav><div class="sstatus loading" id="s-status"><i></i>불러오는 중…</div></div>
  <div id="s-app" style="display:grid;gap:14px"></div>
@@ -1390,6 +1434,11 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 <main class="view pf gm" id="view-closing" hidden>
  <div class="s-top"><h1 class="s-h">가마감</h1><span class="pf-sub" id="gm-sub">손익 예상</span></div>
  <div id="gm-app" style="display:grid;gap:16px;min-width:0"></div>
+</main>
+<main class="view pf lb" id="view-library" hidden>
+ <div class="s-top"><h1 class="s-h">자료실</h1><span class="pf-sub" id="lb-sub">파일 보관</span></div>
+ <div id="lb-app" style="display:grid;gap:16px;min-width:0"></div>
+ <input type="file" id="lb-file" multiple hidden>
 </main>
 <main class="view pf" id="view-perf" hidden>
  <div class="s-top"><h1 class="s-h">프로모션 성과점검</h1><span class="pf-sub" id="pf-sub"></span></div>
@@ -1646,6 +1695,7 @@ const UI = (() => {
     } catch (e) {
       if (e && e.code === 'declined') return false;
       if (e && e.code === 'rate_limited') { toast('잠시 후 다시 눌러 주세요'); return false; }
+      if (e && (e.code === 'rejected_extension' || e.code === 'extension_not_enabled')) { toast('이 파일 형식은 이 화면에서 저장할 수 없어요. 웹 앱에서 받아 주세요'); return false; }
       toast('이 화면에서는 파일 저장이 안 돼요. 복사 버튼을 써 주세요'); return false;
     }
   };
@@ -1706,6 +1756,11 @@ const Data = (() => {
       const f = (pairs, fc) => cb(pairs.filter(([, d]) => d && d[field] >= a && d[field] <= b), fc);
       watchers[col].add(f); setTimeout(() => f(lsAll(col), false), 0);
       return () => watchers[col].delete(f);
+    },
+    /* 문서 하나만 읽기 (없으면 null) — 자료실 파일 조각처럼 큰 문서는 받을 때만 읽음 */
+    async get(col, id) {
+      if (db) { const s = await db.collection(col).doc(id).get(); return s.exists ? s.data() : null; }
+      try { const v = localStorage.getItem(pre(col) + id); return v ? JSON.parse(v) : null; } catch (e) { return null; }
     },
     async getAll(col) {
       if (db) { const s = await db.collection(col).get(); return s.docs.map(d => [d.id, d.data()]); }
@@ -6090,6 +6145,205 @@ const ClosingView = (() => {
   return {show() { on = true; init(); if (typeof SalesKpi !== 'undefined') SalesKpi.need(`${TODAY.getFullYear() - 1}-01-01`); render(); }, hide() { on = false; }, _sel:() => sel, _set:m => { sel = m; render(); }};
 })();
 
+/* ==================== 자료실 (2026-12-16 사용자 요청) ====================
+   교육자료·코어 음료 레시피 같은 파일을 올려 두고 언제든 받아 보기
+   저장 (사용자 결정: 카드 등록 없이 무료 — 파일 전용 저장소 대신 데이터베이스에 조각으로 나눠 저장)
+     libDoc/<id>       {title, cat, memo, file, type, size, parts, chunk, added, updated}  ← 목록은 이것만 읽음
+     libPart/<id>.<k>  {d: 파일 조각(base64 글자)}                                    ← 받을 때만 하나씩 읽음
+   - 파일당 20MB까지. 글자로 바꾸면 1.33배라 무료 한도(1GB, 다른 데이터와 함께)에서 파일은 약 700MB 안쪽
+   - 백업 파일에는 넣지 않음 (파일이 커서). 원본 파일은 이 기기에서 읽어 조각으로만 저장 */
+const Library = (() => {
+  const MAX = 20 * 1024 * 1024, CHUNK = 384 * 1024;   /* 원본 384KB → 글자 약 512KB 조각 (문서 한도 1MB 안쪽) */
+  let docs = {}, ready = false;
+  const subs = new Set(), emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  Data.ready.then(() => Data.watch('libDoc', pairs => {
+    docs = {}; for (const [id, d] of pairs) if (d && d.title && d.parts) docs[id] = d;
+    ready = true; emit();
+  }, e => { console.warn(e); ready = true; emit(); }));
+
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const pid = (id, k) => `${id}.${k}`;
+  async function pool(n, jobs, onDone) {
+    let i = 0, done = 0;
+    const run = async () => { while (i < jobs.length) { const j = i++; await jobs[j](); if (onDone) onDone(++done, jobs.length); } };
+    await Promise.all(Array.from({length:Math.min(n, jobs.length)}, run));
+  }
+  async function dropParts(id, n) { await pool(4, Array.from({length:n}, (_, k) => () => Data.del('libPart', pid(id, k)).catch(() => {}))); }
+
+  /* 올리기: 조각을 다 쓴 뒤에 목록 문서를 씀 → 중간에 끊기면 목록에 안 나타남 */
+  async function add(file, meta, onProg) {
+    if (!file.size) throw {code:'empty'};
+    if (file.size > MAX) throw {code:'big'};
+    if (Data.mode !== 'db') throw {code:'nodb'};
+    const buf = new Uint8Array(await file.arrayBuffer()), id = 'f' + Date.now().toString(36) + uid().slice(0, 4);
+    let chunk = CHUNK;
+    for (let tryN = 0; ; tryN++) {
+      const n = Math.ceil(buf.length / chunk), c = chunk;
+      try {
+        await pool(3, Array.from({length:n}, (_, k) => () => Data.set('libPart', pid(id, k), {d:b64(buf.subarray(k * c, (k + 1) * c))})), d => onProg && onProg(d / (n + 1)));
+        const now = Date.now(), doc = {title:meta.title || file.name, cat:meta.cat || '기타', file:file.name, type:file.type || '', size:file.size, parts:n, chunk:c, added:now, updated:now};
+        if (meta.memo) doc.memo = meta.memo;
+        await Data.set('libDoc', id, doc);
+        if (onProg) onProg(1);
+        return id;
+      } catch (e) {
+        console.warn('library upload', e);
+        await dropParts(id, n);
+        if (tryN === 0) { chunk = CHUNK / 4; continue; }   /* 저장소 문서 한도가 더 작을 때를 대비해 작은 조각으로 한 번 더 */
+        throw e;
+      }
+    }
+  }
+  async function blob(id, onProg) {
+    const d = docs[id]; if (!d) throw {code:'missing'};
+    const parts = new Array(d.parts);
+    await pool(4, Array.from({length:d.parts}, (_, k) => async () => {
+      const p = await Data.get('libPart', pid(id, k));
+      if (!p || typeof p.d !== 'string') throw {code:'broken'};
+      parts[k] = unb64(p.d);
+    }), (n, t) => onProg && onProg(n / t));
+    const out = new Blob(parts, {type:d.type || 'application/octet-stream'});
+    if (out.size !== d.size) throw {code:'broken'};
+    return out;
+  }
+  async function update(id, patch) {
+    const d = docs[id]; if (!d) return;
+    const next = Object.assign({}, d, patch, {updated:Date.now()});
+    if (!next.memo) delete next.memo;
+    await Data.set('libDoc', id, next);
+  }
+  async function remove(id) {
+    const d = docs[id]; if (!d) return;
+    await Data.del('libDoc', id);
+    await dropParts(id, d.parts);
+  }
+  return {
+    MAX, add, blob, update, remove,
+    list:() => Object.entries(docs).map(([id, d]) => Object.assign({id}, d)),
+    get:id => docs[id] || null,
+    ready:() => ready,
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }
+  };
+})();
+
+const LibraryView = (() => {
+  const CATS = ['교육', '레시피', '프로모션', '매장 운영', '기타'];
+  let on = false, cat = '', q = '', busy = {}, unsub = null;
+  const mb = n => !n ? '0MB' : n >= 1048576 ? `${(n / 1048576).toFixed(n >= 10485760 ? 0 : 1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`;
+  const ext = d => (String(d.file || '').match(/\.([A-Za-z0-9]{1,5})$/) || [, ''])[1].toLowerCase();
+  const kind = d => { const e = ext(d); return e === 'pdf' ? 'pdf' : /^pptx?$|^key$/.test(e) ? 'ppt' : /^xls[xm]?$|^csv$|^numbers$/.test(e) ? 'xls' : /^docx?$|^hwpx?$|^pages$|^txt$/.test(e) ? 'doc' : /^(png|jpe?g|gif|webp|heic)$/.test(e) ? 'img' : 'etc'; };
+  const KL = {pdf:'PDF', ppt:'PPT', xls:'XLS', doc:'DOC', img:'IMG', etc:'파일'};
+  const cats = () => [...new Set(CATS.concat(Library.list().map(d => d.cat).filter(Boolean)))];
+  const dstr = t => { const d = new Date(t); return `${d.getFullYear() === TODAY.getFullYear() ? '' : d.getFullYear() + '.'}${md(d)}`; };
+  const catField = (v, id) => `<label class="lb-f"><span>분류</span><input id="${id}" list="lb-catl" value="${esc(v)}" maxlength="20" placeholder="예: 교육"><datalist id="lb-catl">${cats().map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <div class="lb-qc">${cats().map(c => `<button type="button" class="tb" data-qc="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  const wireQc = (root, sel) => root.querySelectorAll('[data-qc]').forEach(b => b.addEventListener('click', () => { root.querySelector(sel).value = b.dataset.qc; }));
+
+  function render() {
+    if (!on) return;
+    const app = $('#lb-app'), all = Library.list(), total = all.reduce((s, d) => s + (d.size || 0), 0);
+    const nodb = Data.mode === 'local';
+    $('#lb-sub').textContent = all.length ? `${all.length}개 · ${mb(total)}` : '파일 보관';
+    const qq = q.trim().toLowerCase();
+    const ls = all.filter(d => (!cat || d.cat === cat) && (!qq || [d.title, d.file, d.memo, d.cat].some(x => String(x || '').toLowerCase().includes(qq))))
+      .sort((a, b) => (b.added || 0) - (a.added || 0));
+    const cnt = c => all.filter(d => d.cat === c).length;
+    const chips = [['', `전체 ${all.length}`]].concat(cats().filter(c => cnt(c)).map(c => [c, `${c} ${cnt(c)}`]));
+    const keepFocus = document.activeElement && document.activeElement.id === 'lb-q';
+    app.innerHTML = `<section class="card lb-top">
+        <div class="lb-bar"><input type="search" id="lb-q" placeholder="제목·파일 이름·메모 검색" value="${esc(q)}" aria-label="자료 검색">
+          <button type="button" class="ibtn pri" data-a="up"${nodb ? ' disabled' : ''}>파일 올리기</button></div>
+        ${all.length ? `<div class="lb-chips" role="group" aria-label="분류">${chips.map(([v, l]) => `<button type="button" data-cat="${esc(v)}"${v === cat ? ' aria-pressed="true"' : ''}>${esc(l)}</button>`).join('')}</div>` : ''}
+        <p class="note">${nodb ? '저장소에 연결돼 있을 때만 쓸 수 있어요.' : `파일당 20MB까지 · PDF·PPT·엑셀·워드·사진 등 · 사용 ${mb(total)}${total > 600 * 1048576 ? ' — 무료 한도(약 700MB)에 가까워요' : ''} · 백업 파일에는 들어가지 않아요`}</p>
+      </section>
+      <section class="card lb-list" aria-label="자료 목록">${!Library.ready() ? '<p class="note">불러오는 중…</p>'
+        : !all.length ? `<div class="lb-empty"><b>아직 올린 자료가 없어요</b><p class="note">[파일 올리기]로 교육자료·코어 음료 레시피 같은 PDF·PPT·엑셀을 올려 두면 PC·휴대폰 어디서든 받을 수 있어요.</p></div>`
+        : !ls.length ? '<p class="note">찾는 자료가 없어요.</p>'
+        : ls.map(d => { const k = kind(d), b = busy[d.id]; return `<div class="lb-row" data-id="${esc(d.id)}">
+            <span class="lb-ic k-${k}" aria-hidden="true">${KL[k]}</span>
+            <div class="lb-m"><b>${esc(d.title)}</b><small><em>${esc(d.cat || '기타')}</em>${esc(d.file)} · ${mb(d.size)} · ${dstr(d.added)} 올림</small>${d.memo ? `<p>${esc(d.memo)}</p>` : ''}</div>
+            <div class="lb-a"><button type="button" class="ibtn sm pri" data-a="get"${b ? ' disabled' : ''}>${b ? esc(b) : '받기'}</button><button type="button" class="ibtn sm" data-a="edit">수정</button></div>
+          </div>`; }).join('')}</section>`;
+    if (keepFocus) { const i = $('#lb-q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  }
+
+  function pick() {
+    const inp = $('#lb-file'); inp.value = ''; inp.click();
+  }
+  function upload(files) {
+    files = [...files]; if (!files.length) return;
+    const big = files.filter(f => f.size > Library.MAX), empty = files.filter(f => !f.size), ok = files.filter(f => f.size && f.size <= Library.MAX);
+    if (!ok.length) { UI.toast(big.length ? '20MB가 넘는 파일은 올릴 수 없어요' : '빈 파일이에요'); return; }
+    const base = n => n.replace(/\.[A-Za-z0-9]{1,5}$/, '');
+    const body = `${catField(cat || '', 'lb-ucat')}
+      <div class="lb-ul">${ok.map((f, i) => `<label class="lb-f"><span>${esc(f.name)} · ${mb(f.size)}</span><input data-t="${i}" value="${esc(base(f.name))}" maxlength="80" aria-label="${esc(f.name)} 제목"><i class="lb-pg" data-p="${i}" hidden><b></b></i></label>`).join('')}</div>
+      ${big.length ? `<p class="lb-warn">20MB가 넘어서 뺐어요: ${esc(big.map(f => f.name).join(', '))}</p>` : ''}${empty.length ? `<p class="lb-warn">빈 파일이라 뺐어요: ${esc(empty.map(f => f.name).join(', '))}</p>` : ''}`;
+    let running = false;
+    UI.dialog({title:`자료 올리기 · ${ok.length}개`, body, buttons:[{label:'취소', onClick:() => !running}, {label:'올리기', pri:true, onClick:async root => {
+      if (running) return false;
+      running = true; root.querySelectorAll('.dlg-f button').forEach(b => { b.disabled = true; });
+      const c = root.querySelector('#lb-ucat').value.trim() || '기타'; let done = 0; const fail = [];
+      for (let i = 0; i < ok.length; i++) {
+        const pg = root.querySelector(`[data-p="${i}"]`), t = root.querySelector(`[data-t="${i}"]`).value.trim();
+        pg.hidden = false;
+        try { await Library.add(ok[i], {title:t || base(ok[i].name), cat:c}, r => { pg.firstChild.style.width = Math.round(r * 100) + '%'; }); done++; pg.classList.add('ok'); }
+        catch (e) { console.warn(e); fail.push(ok[i].name); pg.classList.add('bad'); }
+      }
+      if (fail.length) { UI.toast(`${done}개 올렸어요 · 못 올린 파일 ${fail.length}개: ${fail.join(', ')}`); root.querySelectorAll('.dlg-f button').forEach(b => { b.disabled = false; }); running = false; return done > 0; }
+      cat = ''; UI.toast(`${done}개 올렸어요`); return true;
+    }}], onOpen:root => wireQc(root, '#lb-ucat')});
+  }
+  async function get(id) {
+    const d = Library.get(id); if (!d || busy[id]) return;
+    busy[id] = '받는 중'; render();
+    try {
+      const b = await Library.blob(id, r => { busy[id] = `받는 중 ${Math.round(r * 100)}%`; const el = document.querySelector(`.lb-row[data-id="${CSS.escape(id)}"] [data-a="get"]`); if (el) el.textContent = busy[id]; });
+      delete busy[id]; render();
+      await UI.saveFile(d.file, b);
+    } catch (e) { console.warn(e); delete busy[id]; render(); UI.toast(e && e.code === 'broken' ? '파일 일부를 읽지 못했어요. 다시 올려 주세요' : '파일을 받지 못했어요. 인터넷 연결을 확인해 주세요'); }
+  }
+  function edit(id) {
+    const d = Library.get(id); if (!d) return;
+    const body = `<label class="lb-f"><span>제목</span><input id="lb-et" value="${esc(d.title)}" maxlength="80"></label>${catField(d.cat || '', 'lb-ec')}
+      <label class="lb-f"><span>메모</span><textarea id="lb-em" rows="3" maxlength="300" placeholder="예: 2026 상반기 신입 교육용">${esc(d.memo || '')}</textarea></label>
+      <p class="note">${esc(d.file)} · ${mb(d.size)} · ${dstr(d.added)} 올림 — 파일을 바꾸려면 지우고 다시 올려 주세요</p>`;
+    UI.dialog({title:'자료 수정', body, buttons:[
+      {label:'지우기', danger:true, onClick:() => { UI.confirm(`'${esc(d.title)}'을(를) 지울까요? 되돌릴 수 없어요.`, async () => { try { await Library.remove(id); UI.toast('지웠어요'); } catch (e) { UI.toast('지우지 못했어요'); } }, '지우기', true); }},
+      {label:'취소'},
+      {label:'저장', pri:true, onClick:async root => {
+        const t = root.querySelector('#lb-et').value.trim(); if (!t) { root.querySelector('#lb-et').focus(); return false; }
+        try { await Library.update(id, {title:t, cat:root.querySelector('#lb-ec').value.trim() || '기타', memo:root.querySelector('#lb-em').value.trim()}); UI.toast('저장했어요'); }
+        catch (e) { UI.toast('저장하지 못했어요'); return false; }
+      }}], onOpen:root => wireQc(root, '#lb-ec')});
+  }
+
+  let wired = false;
+  function wire() {
+    if (wired) return; wired = true;
+    const app = $('#lb-app');
+    app.addEventListener('click', e => {
+      const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; render(); return; }
+      const a = e.target.closest('[data-a]'); if (!a) return;
+      const row = a.closest('.lb-row'), id = row ? row.dataset.id : null;
+      if (a.dataset.a === 'up') pick();
+      else if (a.dataset.a === 'get' && id) get(id);
+      else if (a.dataset.a === 'edit' && id) edit(id);
+    });
+    app.addEventListener('input', e => { if (e.target.id === 'lb-q') { q = e.target.value; render(); } });
+    $('#lb-file').addEventListener('change', e => upload(e.target.files));
+    /* 화면에 파일을 끌어다 놓아도 올리기 */
+    const v = $('#view-library');
+    v.addEventListener('dragover', e => { if (on && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); v.classList.add('drop'); } });
+    v.addEventListener('dragleave', e => { if (e.target === v) v.classList.remove('drop'); });
+    v.addEventListener('drop', e => { if (!on || !e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); v.classList.remove('drop'); if (Data.mode !== 'local') upload(e.dataTransfer.files); });
+  }
+  return {
+    show() { on = true; wire(); if (!unsub) unsub = Library.subscribe(render); render(); },
+    hide() { on = false; }
+  };
+})();
+
 /* ==================== 홈 · 캘린더 ====================
    DB: 발주 일정(냉장 매일·상온 MD 월·수·금·냉동 월·목)과 예전 화면용 예시 값. 화면에 보이는 매출·프로모션·발주 기록·근무는 실제 저장 데이터
    실제 저장: 캘린더(calendar), 파트너(Partners), 근무표(Schedule). */
@@ -7078,7 +7332,7 @@ const renderPage = p => {
 };
 
 /* ==================== 라우팅 ==================== */
-const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크', perf:'프로모션 성과점검', salesv:'매출분석', food:'푸드 분석'}; PAGES.forEach(p => TITLES[p.id] = p.title);
+const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크', perf:'프로모션 성과점검', salesv:'매출분석', food:'푸드 분석', library:'자료실'}; PAGES.forEach(p => TITLES[p.id] = p.title);
 const closeNav = () => { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); };
 let lastView = '';
 const route = () => {
@@ -7092,6 +7346,7 @@ const route = () => {
   else if (h === 'sales') { view = 'salesv'; navId = 'sales'; }
   else if (h === 'food') { view = 'food'; navId = 'food'; }
   else if (h === 'closing') { view = 'closing'; navId = 'closing'; }
+  else if (h === 'library') { view = 'library'; navId = 'library'; }
   else if (PAGES.some(p => p.id === h)) { view = 'page'; navId = h; }
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#view-home').hidden = view !== 'home';
@@ -7104,11 +7359,13 @@ const route = () => {
   $('#view-sales').hidden = view !== 'salesv';
   $('#view-food').hidden = view !== 'food';
   $('#view-closing').hidden = view !== 'closing';
+  $('#view-library').hidden = view !== 'library';
   if (view !== 'order') OrderView.hide(); else OrderView.show();
   if (view !== 'perf') PerfView.hide(); else PerfView.show();
   if (view !== 'salesv') SalesView.hide(); else SalesView.show();
   if (view !== 'food') FoodView.hide(); else FoodView.show();
   if (view !== 'closing') ClosingView.hide(); else ClosingView.show();
+  if (view !== 'library') LibraryView.hide(); else LibraryView.show();
   if (view !== 'nowpromo') PromoView.hide(); else PromoView.show(sub);
   if (view !== 'schedule') Schedule.hide();
   if (view !== 'settings') Settings.hide();
@@ -7134,7 +7391,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView, FoodData, FoodAn, FoodView, PL, ClosingView, Labor};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView, FoodData, FoodAn, FoodView, PL, ClosingView, Labor, Library, LibraryView};
 
 }
 </script>
