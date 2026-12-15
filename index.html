@@ -3444,7 +3444,7 @@ const SalesData = (() => {
   /* 엑셀에서 복사한 글(탭 구분, 줄바꿈 있는 칸은 "로 감쌈) → 2차원 배열 */
   function tsv(text) {
     const out = []; let row = [], cell = '', q = false;
-    const s = String(text || '').replace(/\r\n?/g, '\n');
+    const s = String(text || '').replace(/\r\n?|[\u2028\u2029\u0085]/g, '\n');
     for (let i = 0; i < s.length; i++) {
       const ch = s[i];
       if (q) { if (ch === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
@@ -3503,9 +3503,26 @@ const SalesData = (() => {
     const amt = hdr && hdr.col.amt >= 0 && hdr.col.amt - hdr.col.q === 3 ? q + 3 : -1;
     return {start:first[best[0]], col:{cat, sku, nm, q, amt, net:-1}};
   }
+  /* 매출 시스템 웹 화면의 표를 복사하면 줄바꿈 없이 한 줄로 이어 붙음 (2026-12-16)
+     → 품목 이름 칸이 되풀이되는 간격(= 한 줄 칸 수)을 찾아 다시 줄로 나눔 */
+  function unflat(grid) {
+    if (grid.length > 5) return null;
+    const cells = [].concat(...grid.map(r => r || [])); if (cells.length < 200) return null;
+    const hdr = findHeader([cells.slice(0, 150)]); if (!hdr) return null;
+    const {nm, q} = hdr.col, d = q - nm; if (d <= 0) return null;
+    const at = []; for (let i = nm + 1; i + d < cells.length; i++) if (isName(cells[i]) && isNum(cells[i + d])) at.push(i);
+    const gap = {}; for (let k = 1; k < at.length; k++) { const g = at[k] - at[k - 1]; gap[g] = (gap[g] || 0) + 1; }
+    const best = Object.entries(gap).sort((a, b) => b[1] - a[1])[0]; if (!best || best[1] < 10) return null;
+    const P = +best[0]; if (P <= d) return null;
+    let s0 = ((at[0] - nm) % P + P) % P; while (s0 <= q) s0 += P;   /* 첫 줄(머리글) 다음부터 P칸씩, 이름이 nm번째에 오도록 */
+    const rows = [cells.slice(0, s0)];
+    for (; s0 < cells.length; s0 += P) rows.push(cells.slice(s0, s0 + P));
+    return rows;
+  }
   function rowsFrom(grid) {
     const hdr = findHeader(grid);
     let out = hdr ? parseWith(grid, hdr.h + 1, hdr.col) : [];
+    if (!out.length) { const u = unflat(grid), h2 = u && findHeader(u); if (h2) out = parseWith(u, h2.h + 1, h2.col); }
     if (!out.length) { const g = guessCols(grid, hdr); if (g) out = parseWith(grid, g.start, g.col); }
     if (!out.length) { const e = new Error('empty'); e.code = hdr ? 'empty' : 'header'; throw e; }
     return out;
