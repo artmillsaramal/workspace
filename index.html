@@ -1119,6 +1119,8 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .pf-acts{display:flex;gap:8px;flex-wrap:wrap}
 .pf-warn{color:var(--gold);font-weight:700}
 .pf-bad{color:var(--red);font-weight:700}
+.pf-peek summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--green)}
+.pf-peek pre{margin:6px 0;max-height:160px;overflow:auto;font-size:12px;line-height:1.5;background:var(--tile);border-radius:10px;padding:8px 10px;white-space:pre}
 
 /* 날짜 */
 .pf-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -3155,26 +3157,71 @@ const SalesData = (() => {
     return out;
   }
 
-  /* 2차원 배열 → 품목 줄. 머리글(SKU명·수량)을 찾아 열 위치를 정함 */
-  function rowsFrom(grid) {
-    let h = -1, col = null;
-    for (let i = 0; i < Math.min(grid.length, 30); i++) {
-      const r = grid[i].map(x => clean(x).replace(/\s/g, '')), find = (...ns) => { for (const n of ns) { const j = r.indexOf(n); if (j >= 0) return j; } return -1; };
-      const nm = find('SKU명', '품목명', '상품명', '메뉴명'), q = find('수량', '판매수량');
-      if (nm >= 0 && q >= 0) { h = i; col = {cat:find('분류코드'), sku:find('SKU번호', 'SKU', '상품코드'), nm, q, amt:find('매출액', '총매출', '판매금액')}; break; }
-    }
-    if (h < 0) { const e = new Error('no header'); e.code = 'header'; throw e; }
+  /* 2차원 배열 → 품목 줄
+     1) 머리글(SKU명·수량)을 찾아 열 위치를 정함
+     2) 그래도 품목 줄이 안 나오면(머리글이 없거나 열이 밀린 복사) 내용을 보고 '품목 이름 열 + 바로 오른쪽 숫자 열'을 찾음 */
+  const isNum = v => /^-?[\d,]+(\.\d+)?$/.test(clean(v));
+  const isName = v => { const t = clean(v); return t.length >= 2 && /[가-힣A-Za-z]/.test(t) && !isNum(t) && !isSub(t); };
+  function parseWith(grid, start, col) {
     const out = []; let cat = '';
-    for (let i = h + 1; i < grid.length; i++) {
-      const r = grid[i], at = k => (col[k] >= 0 ? clean(r[col[k]]) : '');
-      if (col.cat >= 0 && at('cat')) { if (/^합\s*계$/.test(at('cat'))) break; cat = at('cat'); }
-      const name = at('nm'); if (!name || isSub(name)) continue;
+    for (let i = start; i < grid.length; i++) {
+      const r = grid[i] || [], at = k => (col[k] >= 0 ? clean(r[col[k]]) : '');
+      const c0 = at('cat'); if (/^합\s*계$/.test(c0) || /^합\s*계$/.test(clean(r[0]))) break;
+      if (col.cat >= 0 && c0) cat = c0;
+      const name = at('nm'); if (!isName(name)) continue;
       if (!/\d/.test(at('q'))) continue;
       out.push({cat, sku:at('sku'), name, qty:num(at('q')), amt:col.amt >= 0 ? num(at('amt')) : 0});
     }
-    if (!out.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
     return out;
   }
+  function findHeader(grid) {
+    for (let i = 0; i < Math.min(grid.length, 40); i++) {
+      const r = (grid[i] || []).map(x => clean(x).replace(/\s/g, '')), find = (...ns) => { for (const n of ns) { const j = r.indexOf(n); if (j >= 0) return j; } return -1; };
+      const nm = find('SKU명', '품목명', '상품명', '메뉴명', '품명'), q = find('수량', '판매수량');
+      if (nm >= 0 && q >= 0) return {h:i, col:{cat:find('분류코드'), sku:find('SKU번호', 'SKU', '상품코드'), nm, q, amt:find('매출액', '총매출', '판매금액')}};
+    }
+    return null;
+  }
+  function guessCols(grid, hdr) {
+    const votes = {}, first = {};
+    grid.slice(0, 3000).forEach((r, i) => {
+      if (!r) return;
+      for (let j = 0; j < r.length; j++) {
+        if (!isName(r[j])) continue;
+        for (let k = j + 1; k < Math.min(r.length, j + 4); k++) {
+          const v = clean(r[k]); if (v === '') continue;
+          if (isNum(v)) { const id = j + ',' + k; votes[id] = (votes[id] || 0) + 1; if (!(id in first)) first[id] = i; }
+          break;
+        }
+      }
+    });
+    const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]; if (!best || best[1] < 10) return null;   /* 하루치 품목별 매출은 수백 줄 — 몇 줄짜리 글은 품목표로 보지 않음 */
+    const [nm, q] = best[0].split(',').map(Number), rows = grid.slice(first[best[0]]);
+    const share = (j, test) => { let n = 0, y = 0; for (const r of rows.slice(0, 500)) { const v = clean(r && r[j]); if (v) { n++; if (test(v)) y++; } } return n ? y / n : 0; };
+    const sku = nm > 0 && share(nm - 1, isNum) > .6 ? nm - 1 : -1;
+    let cat = -1; for (let j = 0; j < (sku >= 0 ? sku : nm); j++) if (share(j, v => /^\d{6,}$/.test(v) || /^합\s*계$/.test(v)) > .6) { cat = j; break; }
+    const amt = hdr && hdr.col.amt >= 0 && hdr.col.amt - hdr.col.q === 3 ? q + 3 : -1;
+    return {start:first[best[0]], col:{cat, sku, nm, q, amt}};
+  }
+  function rowsFrom(grid) {
+    const hdr = findHeader(grid);
+    let out = hdr ? parseWith(grid, hdr.h + 1, hdr.col) : [];
+    if (!out.length) { const g = guessCols(grid, hdr); if (g) out = parseWith(grid, g.start, g.col); }
+    if (!out.length) { const e = new Error('empty'); e.code = hdr ? 'empty' : 'header'; throw e; }
+    return out;
+  }
+  /* 탭이 없는 글(다른 프로그램에서 복사): 줄마다 '앞 코드들 · 이름 · 수량 · 금액들'로 읽음
+     수량 = 이름 뒤 첫 숫자 중 바로 뒤에도 숫자가 오는 것 (이름 안의 '27' 같은 숫자는 건너뜀) */
+  function gridFromPlain(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim());
+    return lines.map(l => {
+      const t = l.trim().split(/\s+/); let i = 0;
+      while (i < t.length && (isNum(t[i]) || /^(NONE|-)$/i.test(t[i]))) i++;
+      let j = i; while (j < t.length && !(isNum(t[j]) && (j === t.length - 1 || isNum(t[j + 1])))) j++;
+      return [t.slice(0, i).join(' '), t.slice(i, j).join(' '), ...t.slice(j)];
+    });
+  }
+  const peekOf = text => String(text || '').replace(/\r\n?/g, '\n').split('\n').filter(l => l.trim()).slice(0, 6).map(l => l.replace(/\t/g, ' ⇥ ').slice(0, 140));
 
   /* ---------- .xlsx 읽기 (zip 안의 XML) — 따로 도구를 내려받지 않음 ---------- */
   async function inflate(bytes) {
@@ -3240,9 +3287,17 @@ const SalesData = (() => {
       return rowsFrom(text.includes('\t') ? tsv(text) : text.split(/\r?\n/).map(l => l.split(',')));
     }
     if (typeof DecompressionStream === 'undefined') { const e = new Error('old'); e.code = 'old'; throw e; }
-    return rowsFrom(await xlsx(buf));
+    const grid = await xlsx(buf);
+    try { return rowsFrom(grid); } catch (e) { e.peek = grid.filter(r => r && r.some(x => clean(x))).slice(0, 6).map(r => r.map(clean).join(' ⇥ ').slice(0, 140)); throw e; }
   }
-  const fromText = text => rowsFrom(tsv(text));
+  const fromText = text => {
+    try { return rowsFrom(String(text).includes('\t') ? tsv(text) : gridFromPlain(text)); }
+    catch (e) {
+      /* 탭이 있어도 실패하면 공백 나누기로 한 번 더 */
+      if (String(text).includes('\t')) { try { return rowsFrom(gridFromPlain(String(text).replace(/\t/g, '  '))); } catch (x) { /* 아래로 */ } }
+      e.peek = peekOf(text); e.tabs = (String(text).match(/\t/g) || []).length; e.len = String(text).length; throw e;
+    }
+  };
   /* 파일 이름이나 글 안의 날짜(2026-12-14, 20261214, 12월 14일) */
   function guessDate(s, year) {
     s = String(s || '');
@@ -3593,11 +3648,12 @@ const PerfView = (() => {
   }
   function pendHtml() {
     if (!pend) return '';
-    if (pend.err) return `<p class="pf-bad">${esc(pend.err)}</p>`;
+    if (pend.err) return `<p class="pf-bad">${esc(pend.err)}</p>${pend.peek && pend.peek.length ? `<details class="pf-peek"><summary>붙여 넣은 내용 앞부분 보기</summary><pre>${esc(pend.peek.join('\n'))}</pre><p class="note">글자 ${(pend.len || 0).toLocaleString()}자 · 칸 나눔(⇥) ${(pend.tabs || 0).toLocaleString()}개 — 계속 안 되면 이 부분을 캡처해서 보내 주세요.</p></details>` : ''}`;
     const d = $('#pf-date') ? $('#pf-date').value : key(YD), c = Perf.calc(d, {list:pend.rows}), ex = SalesData.day(d);
     const fd = c.drinks.filter(x => x.hits.length).length, ff = c.foods.filter(x => x.hits.length).length;
     return `<p><b>✓ ${pend.rows.length.toLocaleString()}개 품목</b>을 읽었어요 · 수량 합계 ${pend.rows.reduce((s, r) => s + r.qty, 0).toLocaleString()} · 리저브 ${c.R.q}잔${c.drinks.length ? ` · 프로모션 음료 ${c.drinks.length}종 중 ${fd}종, 푸드 ${c.foods.length}종 중 ${ff}종 찾음` : ''}</p>
       ${pend.dateNote ? `<p class="note">${esc(pend.dateNote)}</p>` : ''}
+      ${c.drinks.length + c.foods.length && !fd && !ff && !c.R.q ? '<p class="pf-warn">프로모션 품목과 리저브 음료를 하나도 찾지 못했어요. 하루치 품목별 매출 엑셀이 맞는지 확인해 주세요.</p>' : ''}
       ${ex ? `<p class="pf-warn">${esc(dk(d))}에 이미 저장된 자료가 있어요. 저장하면 이 엑셀로 바뀌어요.</p>` : ''}
       <div class="pf-acts"><button type="button" class="ibtn pri" data-a="save">${esc(dk(d))} 매출로 저장</button><button type="button" class="ibtn" data-a="cancel">취소</button></div>`;
   }
@@ -3615,7 +3671,7 @@ const PerfView = (() => {
     : '엑셀을 읽지 못했어요. 엑셀에서 전체 복사해서 붙여 넣어 주세요.';
   function fromText(text, src) {
     if (!String(text || '').trim()) return;
-    try { take(SalesData.fromText(text), src || '붙여넣기'); } catch (e) { pend = {err:errMsg(e)}; showPend(); }
+    try { take(SalesData.fromText(text), src || '붙여넣기'); } catch (e) { console.warn(e); pend = {err:errMsg(e), peek:e.peek, tabs:e.tabs, len:e.len}; showPend(); }
   }
 
   function table(kind, list, c, promo) {
@@ -3729,7 +3785,7 @@ const PerfView = (() => {
       if (e.target.id === 'pf-sel') { sel = e.target.value; open = {}; render(); }
       if (e.target.id === 'pf-file') {
         const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-        try { take(await SalesData.fromFile(f), f.name); } catch (err) { console.error(err); pend = {err:errMsg(err)}; showPend(); }
+        try { take(await SalesData.fromFile(f), f.name); } catch (err) { console.warn(err); pend = {err:errMsg(err), peek:err.peek}; showPend(); }
       }
     });
     const toggle = tr => { const id = tr.dataset.x; open[id] = !open[id]; render(); const n = app().querySelector(`tr[data-x="${CSS.escape(id)}"]`); if (n) n.focus(); };
