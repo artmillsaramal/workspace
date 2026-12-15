@@ -157,6 +157,7 @@ html.gated, html.gated body{overflow:hidden}
   <a href="#nowpromo"><svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8C10.5 5 7 4 7 6.3 7 8 12 8 12 8zm0 0c1.5-3 5-4 5-1.7C17 8 12 8 12 8z"/></svg>현재 프로모션</a>
   <a href="#sales"><svg viewBox="0 0 24 24"><path d="M3 21h18M6.5 17v-5M11 17V7M15.5 17v-3.5M20 17V9.5"/></svg>매출분석</a>
   <a href="#promo"><svg viewBox="0 0 24 24"><path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3 12.8V3h9.8l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.6" cy="7.6" r="1.4"/></svg>프로모션 성과점검</a>
+  <a href="#food"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/></svg>푸드 분석</a>
   <a href="#order"><svg viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.8 12.5l2.2 2.2 4.2-4.4"/></svg>발주체크</a>
   <a href="#schedule"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>스케줄링</a>
   <a href="#closing"><svg viewBox="0 0 24 24"><path d="M5 21V3.5M5 4h12l-2.4 4.5L17 13H5"/></svg>가마감<span class="st">준비 중</span></a>
@@ -1231,6 +1232,62 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
   .sv-t td.nt{max-width:200px}
 }
 </style>
+<style>
+/* ===== 푸드 분석 ===== */
+.fd-in summary{cursor:pointer;list-style:none}.fd-in summary::-webkit-details-marker{display:none}
+.fd-in summary .sv-ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.fd-in summary b{font-size:17px}.fd-in summary b::before{content:'▸ ';color:var(--green)}.fd-in[open] summary b::before{content:'▾ '}
+.fd-in[open]{gap:12px}
+.fd-pl{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fd-pl li.ok{color:var(--ink);font-weight:700}
+.fd-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+.fd-grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.fd-g{padding:14px 16px;gap:4px}
+.fd-g>b{font-size:16px}
+.fd-g p{margin:0;display:flex;align-items:baseline;gap:8px}
+.fd-g p span{font-size:12px;font-weight:700;color:var(--mute);width:28px}
+.fd-g p strong{font-size:22px;font-weight:800}
+.fd-g i,.fd-t i,.fd-rk i{font-style:normal;font-size:12px;font-weight:700}
+.fd-g i.up,.fd-t i.up{color:var(--green)}.fd-g i.down,.fd-t i.down{color:var(--red)}
+.fd-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.fd-tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fd-tabs button[aria-current]{background:var(--btn);border-color:var(--btn);color:#fff}
+.fd-body{display:grid;gap:12px;min-width:0}
+.fd-t thead th.l{text-align:left}
+.fd-t .fd-nm{font-weight:700}
+.fd-t th[scope=row] small{display:block;font-size:11.5px;color:var(--mute);font-weight:500}
+.fd-t td.fd-why{text-align:left;white-space:normal;min-width:220px}
+.fd-t td.fd-why small{display:block;font-size:12px;color:var(--mute)}
+.fd-t td.down{color:var(--red);font-weight:700}
+.fd-b{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.fd-b.up{background:var(--okbg);color:var(--green)}.fd-b.down{background:var(--warnbg);color:var(--gold)}.fd-b.chk{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.fd-t tr[data-x]{cursor:pointer}
+.fd-t tr[data-x]:hover th,.fd-t tr[data-x]:hover td{background:var(--soft)}
+.fd-day{overflow-x:auto}
+.fd-day table{border-collapse:collapse;font-size:12.5px}
+.fd-day th,.fd-day td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.fd-day th:first-child{text-align:left;color:var(--mute)}
+.fd-flt{display:flex;flex-wrap:wrap;gap:8px 14px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--tile);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);border-radius:9px;min-height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fd-rks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.fd-rk{padding:14px 16px;gap:8px}
+.fd-rk ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.fd-rk li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.fd-rk .rk{font-size:12px;font-weight:800;color:var(--green);min-width:44px}
+.fd-rk .nm{font-weight:600;font-size:14px}
+.fd-rk .v{font-size:17px;font-weight:800}
+.fd-rk small{grid-column:2/4;font-size:12px;color:var(--mute)}
+.fd-e{font-weight:800;color:var(--ink)}
+.fd-h{font-size:15px;margin:4px 0 0}.fd-h small{font-weight:500;margin-left:6px}
+.fd-sort{border:0;background:none;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.fd-sort[aria-pressed=true]{color:var(--green)}
+.fd-share .ch{flex-wrap:wrap;row-gap:6px}
+.fd-txt{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;line-height:1.65;color:var(--ink);background:var(--tile);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+@media (max-width:1100px){.fd-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.fd-tiles{grid-template-columns:1fr 1fr}.fd-g p strong{font-size:19px}}
+</style>
 <main class="view sch" id="view-schedule" hidden>
  <div class="s-top"><div class="s-ttl"><h1 class="s-h">스케줄링</h1><span class="s-store" id="s-store"></span></div><nav class="stabs" id="s-tabs" aria-label="스케줄링 메뉴"></nav><div class="sstatus loading" id="s-status"><i></i>불러오는 중…</div></div>
  <div id="s-app" style="display:grid;gap:14px"></div>
@@ -1242,6 +1299,10 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 <main class="view pf sv" id="view-sales" hidden>
  <div class="s-top"><h1 class="s-h">매출분석</h1><span class="pf-sub">영업캘린더 · 매일 입력</span></div>
  <div id="sv-app" style="display:grid;gap:16px;min-width:0"></div>
+</main>
+<main class="view pf fd" id="view-food" hidden>
+ <div class="s-top"><h1 class="s-h">푸드 분석</h1><span class="pf-sub" id="fd-sub">주간 재고·판매·폐기</span></div>
+ <div id="fd-app" style="display:grid;gap:16px;min-width:0"></div>
 </main>
 <main class="view pf" id="view-perf" hidden>
  <div class="s-top"><h1 class="s-h">프로모션 성과점검</h1><span class="pf-sub" id="pf-sub"></span></div>
@@ -4732,6 +4793,373 @@ const SalesView = (() => {
   };
 })();
 
+/* ==================== 푸드 분석 (주간) ==================== */
+/* 저장 위치
+   - foodWeek/<시작일 YYYY-MM-DD> {start, end, src, rows, waste, updated}
+     rows  : 품목·날짜 한 줄씩 'SKU\t품목명\t카테고리\t날짜\t기초\t입고\t판매\t판매외출고\t기말\t솔드아웃(HH:MM)'
+     waste : 품목 한 줄씩 'SKU\t품목명\t매출수량\t매출금액\t폐기수량\t폐기금액' (폐기 엑셀이 있을 때)
+   - 매주 지난주 일주일 치 엑셀 2개를 넣음 (2026-12-15 사용자 요청)
+     ① 재고·판매 상세(일별): 카테고리·SKU·SKU명·일자·요일·기초/입고/판매/판매 외 출고/기말 수량·최종 솔드아웃 시간
+     ② 폐기(주간 합계): SKU·품목명·매출수량·매출금액·폐기수량·폐기금액
+     권역·팀·매장 같은 열은 저장하지 않음
+   - 분류(사용자 양식): 샌드위치(Sandwich·Savory) · 케이크(Cake, 마카롱·마롱 마들렌 제외) · 상온빵(Bread·Pastry·Mini Dessert)
+     · 과일·요거트(하루 한 컵·프리미엄 바나나·무지방 그릭요거트·비타소이 요거트만) · 기타
+   - 평일/주말 하루 평균 = 그 요일들 판매 합 ÷ 일수 (토·일·공휴일 = 주말), 소수점 첫째 자리
+   - BEST는 샌드위치·케이크·상온빵에서만 (전임자 양식: 바나나·한개란·쿠키·크림치즈 제외와 같음) */
+const FoodData = (() => {
+  const num = v => { const t = String(v == null ? '' : v).replace(/[,\s원개]/g, ''); if (t === '' || t === '-') return 0; const n = Number(t); return Number.isFinite(n) ? n : 0; };
+  const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const nk = v => clean(v).replace(/\s/g, '');
+  /* 엑셀 날짜(일련번호)·시각(하루의 비율)도 받음 */
+  const dateOf = v => {
+    const t = clean(v); let m = /^(20\d\d)[-./](\d{1,2})[-./](\d{1,2})/.exec(t);
+    if (m) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+    const n = Number(t); if (n > 30000 && n < 80000) return key(new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 864e5 + new Date().getTimezoneOffset() * 6e4));
+    return '';
+  };
+  const timeOf = v => {
+    const t = clean(v); if (!t) return ''; let m = /(\d{1,2}):(\d{2})/.exec(t); if (m) return `${pad(+m[1])}:${m[2]}`;
+    const n = Number(t); if (n > 0 && n < 1) { const mm = Math.round(n * 1440); return `${pad(Math.floor(mm / 60))}:${pad(mm % 60)}`; }
+    return '';
+  };
+  function findHdr(grid, must) {
+    for (let i = 0; i < Math.min(grid.length, 20); i++) { const r = (grid[i] || []).map(nk); if (must.every(n => r.includes(n))) return {h:i, r}; }
+    return null;
+  }
+  /* 표 종류 알아보기: 'daily'(재고·판매 일별) / 'waste'(폐기 주간) */
+  function parse(grid) {
+    let H = findHdr(grid, ['SKU명', '일자', '판매수량']);
+    if (H) {
+      const c = n => H.r.indexOf(n), col = {cat:c('카테고리'), sku:c('SKU'), nm:c('SKU명'), d:c('일자'), open:c('기초수량'), in:c('입고수량'), sold:c('판매수량'), out:c('판매외출고수량'), close:c('기말수량'), so:c('최종솔드아웃시간')};
+      const rows = [];
+      for (let i = H.h + 1; i < grid.length; i++) {
+        const r = grid[i] || [], at = k => (col[k] >= 0 ? r[col[k]] : ''), d = dateOf(at('d')), name = clean(at('nm'));
+        if (!d || !name) continue;
+        rows.push({sku:clean(at('sku')), name, cat:clean(at('cat')), d, open:num(at('open')), in:num(at('in')), sold:num(at('sold')), out:num(at('out')), close:num(at('close')), so:timeOf(at('so'))});
+      }
+      if (!rows.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+      const ds = [...new Set(rows.map(r => r.d))].sort();
+      return {kind:'daily', rows, start:ds[0], end:ds[ds.length - 1], days:ds.length};
+    }
+    H = findHdr(grid, ['SKU', '폐기수량']);
+    if (H) {
+      const c = n => H.r.indexOf(n), sku = c('SKU'), col = {sku, nm:H.r.indexOf('품목명') >= 0 ? H.r.indexOf('품목명') : H.r.indexOf('SKU명') >= 0 ? H.r.indexOf('SKU명') : sku + 1, sq:c('매출수량'), sa:c('매출금액'), wq:c('폐기수량'), wa:c('폐기금액')};
+      const rows = [];
+      for (let i = H.h + 1; i < grid.length; i++) {
+        const r = grid[i] || [], at = k => (col[k] >= 0 ? r[col[k]] : ''), s = clean(at('sku')), name = clean(at('nm'));
+        if (!/^\d{6,}$/.test(s) || !name) continue;   /* 맨 위 '90 건' 합계 줄은 건너뜀 */
+        rows.push({sku:s, name, sq:num(at('sq')), sa:num(at('sa')), wq:num(at('wq')), wa:num(at('wa'))});
+      }
+      if (!rows.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+      return {kind:'waste', rows};
+    }
+    const e = new Error('header'); e.code = 'header'; throw e;
+  }
+  const T = x => String(x == null ? '' : x).replace(/[\t\n]/g, ' ');
+  const packD = rows => rows.map(r => [r.sku, r.name, r.cat, r.d, r.open, r.in, r.sold, r.out, r.close, r.so].map(T).join('\t')).join('\n');
+  const unpackD = s => String(s || '').split('\n').filter(Boolean).map(l => { const a = l.split('\t'); return {sku:a[0], name:a[1], cat:a[2], d:a[3], open:+a[4] || 0, in:+a[5] || 0, sold:+a[6] || 0, out:+a[7] || 0, close:+a[8] || 0, so:a[9] || ''}; });
+  const packW = rows => rows.map(r => [r.sku, r.name, r.sq, r.sa, r.wq, r.wa].map(T).join('\t')).join('\n');
+  const unpackW = s => String(s || '').split('\n').filter(Boolean).map(l => { const a = l.split('\t'); return {sku:a[0], name:a[1], sq:+a[2] || 0, sa:+a[3] || 0, wq:+a[4] || 0, wa:+a[5] || 0}; });
+
+  let weeks = {}, ready = false; const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  let started = false;
+  const start = () => { if (started) return; started = true; Data.ready.then(() => Data.watch('foodWeek', pairs => {
+    const n = {}; for (const [id, d] of pairs) { const o = weeks[id] && weeks[id].updated === d.updated ? weeks[id] : Object.assign({}, d, {list:unpackD(d.rows), wlist:unpackW(d.waste)}); n[id] = o; }
+    weeks = n; ready = true; emit();
+  }, () => { ready = true; emit(); })); };
+  async function save(id, patch) {
+    const cur = Object.assign({}, weeks[id] || {}); delete cur.list; delete cur.wlist;
+    const d = Object.assign(cur, patch, {updated:Date.now()});
+    await Data.set('foodWeek', id, d);
+    weeks[id] = Object.assign({}, d, {list:unpackD(d.rows), wlist:unpackW(d.waste)}); emit();
+  }
+  return {parse, packD, packW, start, save, remove:async id => { await Data.del('foodWeek', id); delete weeks[id]; emit(); },
+    week:id => weeks[id] || null, ids:() => Object.keys(weeks).sort(), ready:() => ready, subscribe(f) { subs.add(f); return () => subs.delete(f); }};
+})();
+
+/* ---------- 분석 ---------- */
+const FoodAn = (() => {
+  const GROUPS = [{id:'sw', name:'샌드위치', tag:'S/W'}, {id:'cake', name:'케이크', tag:'케이크'}, {id:'bread', name:'상온빵', tag:'상온'}, {id:'fy', name:'과일·요거트', tag:'스낵류·과일'}, {id:'etc', name:'기타', tag:'스낵류·과일'}];
+  const grpOf = (cat, name) => {
+    if (/^\(복리\)/.test(name)) return 'etc';   /* 복리후생 품목은 순위에서 뺌 */
+    if (/하루\s*한\s*컵|프리미엄\s*바나나|무지방\s*그릭\s*요거트|비타소이/.test(name)) return 'fy';
+    if (/Sandwich|Savory/i.test(cat)) return 'sw';
+    if (/Cake/i.test(cat)) return /마카롱|마롱\s*마들렌/.test(name) ? 'etc' : 'cake';
+    if (/Bread|Pastry|Mini\s*Dessert/i.test(cat)) return 'bread';
+    return 'etc';
+  };
+  /* 공유글용 이름: '(덕평MDC)' 같은 앞 표시는 떼고 '(냉동)'은 둠 */
+  const shareName = n => String(n).replace(/^\((?!냉동)[^)]*\)\s*/, '');
+  const EARLY = 19 * 60;   /* 이른 품절: 19시 전 */
+  const isWe = k => { const d = parseKey(k); return d.getDay() === 0 || d.getDay() === 6 || !!Holidays.on(d); };
+  const min = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const hhmm = m => `${pad(Math.floor(m / 60))}:${pad(Math.round(m % 60))}`;
+  function analyze(w) {
+    if (!w || !w.list || !w.list.length) return null;
+    const dates = [...new Set(w.list.map(r => r.d))].sort(), wd = dates.filter(k => !isWe(k)), we = dates.filter(isWe);
+    const wmap = new Map((w.wlist || []).map(r => [r.sku, r])), by = new Map();
+    for (const r of w.list) {
+      let it = by.get(r.sku); if (!it) { it = {sku:r.sku, name:r.name, cat:r.cat, grp:grpOf(r.cat, r.name), days:{}, sold:0, in:0, out:0, sw:0, se:0, soWd:[], soWe:[], close:0, lastD:''}; by.set(r.sku, it); }
+      it.days[r.d] = r; it.sold += r.sold; it.in += r.in; it.out += r.out; if (isWe(r.d)) it.se += r.sold; else it.sw += r.sold;
+      /* 솔드아웃 시각은 마감 때 남은 걸 폐기해 0이 된 시각일 수도 있어서, 그날 판매 외 출고가 없을 때만 '품절'로 봄 */
+      if (r.so && !(r.out > 0)) (isWe(r.d) ? it.soWe : it.soWd).push({d:r.d, t:r.so, early:min(r.so) != null && min(r.so) < EARLY});
+      if (r.d >= it.lastD) { it.lastD = r.d; it.close = r.close; }
+    }
+    const items = [...by.values()].map(it => {
+      const x = wmap.get(it.sku), so = it.soWd.concat(it.soWe), sm = so.map(s => min(s.t)).filter(v => v != null);
+      const waste = x ? x.wq : it.out, wasteAmt = x ? x.wa : null, soldAmt = x ? x.sa : null;
+      return Object.assign(it, {wdAvg:wd.length ? it.sw / wd.length : 0, weAvg:we.length ? it.se / we.length : 0, waste, wasteAmt, soldAmt, wasteSrc:x ? '폐기' : '판매 외 출고',
+        wr:it.sold + waste > 0 ? waste / (it.sold + waste) * 100 : 0, soN:so.length, soAvg:sm.length ? hhmm(sm.reduce((s, v) => s + v, 0) / sm.length) : '', st:it.in > 0 ? it.sold / it.in * 100 : null,
+        outDays:Object.values(it.days).filter(r => r.out > 0).map(r => r.d), inDays:Object.values(it.days).filter(r => r.in > 0).length,
+        daily:Object.values(it.days).filter(r => r.in > 0).length >= 3,   /* 주 3일 이상 입고되는 품목(베이커리·RTE)만 발주 권고 대상 */
+        stock0:(() => { const f = Object.keys(it.days).sort()[0]; return f ? it.days[f].open + it.in : it.in; })()});
+    });
+    /* 폐기 엑셀에만 있는 품목(재고 엑셀에 없음)도 합계에는 넣음 */
+    const sum = (a, f) => a.reduce((s, x) => s + (x[f] || 0), 0);
+    const tot = {sold:sum(items, 'sold'), waste:sum(items, 'waste'), soN:sum(items, 'soN'), soldAmt:w.wlist && w.wlist.length ? sum(w.wlist, 'sa') : null, wasteAmt:w.wlist && w.wlist.length ? sum(w.wlist, 'wa') : null};
+    tot.wr = tot.soldAmt ? tot.wasteAmt / tot.soldAmt * 100 : null;
+    const grp = {}; for (const g of GROUPS) { const a = items.filter(x => x.grp === g.id); grp[g.id] = {n:a.length, wd:wd.length ? sum(a, 'sw') / wd.length : 0, we:we.length ? sum(a, 'se') / we.length : 0, sold:sum(a, 'sold'), waste:sum(a, 'waste'), wasteAmt:sum(a, 'wasteAmt'), soldAmt:sum(a, 'soldAmt'), soN:sum(a, 'soN')}; }
+    return {start:dates[0], end:dates[dates.length - 1], dates, wd, we, items, tot, grp, hasWaste:!!(w.wlist && w.wlist.length)};
+  }
+  /* 순위: 같은 값은 공동 순위, n번째와 같은 값까지 포함 */
+  function rank(list, f, n, asc) {
+    const s = list.slice().sort((a, b) => (asc ? a[f] - b[f] : b[f] - a[f]) || a.name.localeCompare(b.name));
+    const r1 = Math.round, key = x => r1(x[f] * 10); if (s.length <= n) return s.map((x, i) => Object.assign({rk:s.findIndex(y => key(y) === key(x)) + 1, tie:s.filter(y => key(y) === key(x)).length > 1}, x));
+    const cut = key(s[n - 1]), out = s.filter((x, i) => i < n || key(x) === cut);
+    return out.map(x => Object.assign({rk:s.findIndex(y => key(y) === key(x)) + 1, tie:s.filter(y => key(y) === key(x)).length > 1}, x));
+  }
+  /* 발주 조정 권고 (매일 입고되는 품목만) — 기준은 임시 */
+  const RULE = {soMin:3, soBefore:16, wasteMin:3, wrMin:15};
+  function advise(A) {
+    const out = [];
+    for (const x of A.items.filter(i => i.daily)) {
+      const eWd = x.soWd.filter(s => s.early), eWe = x.soWe.filter(s => s.early), soWd = eWd.length, soWe = eWe.length;
+      const em = eWd.concat(eWe).map(s => min(s.t)), eAvg = em.length ? hhmm(em.reduce((a, b) => a + b, 0) / em.length) : '';
+      /* 품절이 자주(평일 3일 이상 또는 주말 이틀 모두) + 평균 품절 시각이 16시 전일 때만 */
+      const soMany = (soWd >= RULE.soMin || (A.we.length >= 2 && soWe >= 2)) && min(eAvg) != null && min(eAvg) < RULE.soBefore * 60;
+      const wasteHi = x.waste >= RULE.wasteMin && x.wr >= RULE.wrMin;
+      const soTxt = [soWd ? `평일 ${soWd}일` : '', soWe ? `주말 ${soWe}일` : ''].filter(Boolean).join('·') + (soWd + soWe ? ` 품절, 평균 ${eAvg}` : '');
+      const dayTxt = ds => ds.map(k => WD[parseKey(k).getDay()]).join('·');
+      if (soMany && wasteHi) out.push({x, kind:'chk', label:'요일별 조정', why:`${soTxt} · 폐기 ${x.waste}개(${x.wr.toFixed(0)}%)`, detail:`품절: ${dayTxt(eWd.concat(eWe).map(s => s.d))} / ${x.wasteSrc}: ${dayTxt(x.outDays)}`});
+      else if (soMany && x.waste <= 1) { const early = min(eAvg) < 13 * 60; out.push({x, kind:'up', label:`증량 +${early && soWd + soWe >= 4 ? 2 : 1}`, why:soTxt, detail:`품절 요일: ${dayTxt(eWd.concat(eWe).map(s => s.d))}`}); }
+      else if (wasteHi && soWd + soWe <= 1) { const per = x.waste / A.dates.length; out.push({x, kind:'down', label:`감량 −${per >= 1.5 ? 2 : 1}`, why:`폐기 ${x.waste}개(${x.wr.toFixed(0)}%)${x.wasteAmt ? ` · ${Math.round(x.wasteAmt).toLocaleString()}원` : ''}`, detail:x.outDays.length ? `${x.wasteSrc} 요일: ${dayTxt(x.outDays)}` : ''}); }
+    }
+    const ord = {chk:0, up:1, down:2};
+    return out.sort((a, b) => ord[a.kind] - ord[b.kind] || (b.x.soN + b.x.waste) - (a.x.soN + a.x.waste));
+  }
+  /* 공유글 (사용자 양식) */
+  function shareText(A, P, nick) {
+    const md2 = k => { const d = parseKey(k); return `${d.getMonth() + 1}/${d.getDate()}`; }, f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+    const L = [`안녕하세요${nick ? ', ' + nick + '입니다' : ''}.`, '', `${md2(A.start)} ~ ${md2(A.end)} 주간`, '푸드 실적 및 베스트 푸드 공유드립니다.', ''];
+    for (const g of GROUPS.filter(g => g.id !== 'etc')) {
+      const c = A.grp[g.id]; if (!c.n) continue;
+      L.push(`- ${g.name}: 평일 ${f1(c.wd)}개 / 주말 ${f1(c.we)}개`);
+      if (P) { const p = P.grp[g.id], d = (a, b) => { const v = Math.round((a - b) * 10) / 10; return v > 0 ? `${f1(v)} 상승` : v < 0 ? `${f1(-v)} 감소` : '동일'; }; L.push(`> 직전 주 대비 평일 ${d(c.wd, p.wd)} / 주말 ${d(c.we, p.we)}`); }
+    }
+    const pool = A.items.filter(x => ['sw', 'cake', 'bread'].includes(x.grp)), old = P ? new Set(P.items.map(x => x.sku)) : null;
+    const nw0 = x => (old && !old.has(x.sku) ? ' (NEW)' : '');
+    L.push('', `<${md2(A.start)} ~ ${md2(A.end)} BEST FOOD>`, '');
+    if (A.wd.length) { L.push('*평일*'); for (const x of rank(pool, 'wdAvg', 5)) L.push(`${shareName(x.name)} ${f1(x.wdAvg)}${nw0(x)}`); L.push(''); }
+    if (A.we.length) { L.push('*주말*'); for (const x of rank(pool, 'weAvg', 5)) L.push(`${shareName(x.name)} ${f1(x.weAvg)}${nw0(x)}`); L.push(''); }
+    if (old) { const nw = A.items.filter(x => !old.has(x.sku) && x.sold > 0 && x.grp !== 'etc').sort((a, b) => b.sold - a.sold); if (nw.length) { L.push(`■ 신규 푸드 ${nw.length}종 (일주일 판매량)`); for (const x of nw) L.push(`- ${shareName(x.name)} ${x.sold}개`); L.push(''); } }
+    const adv = advise(A), sec = {}; for (const a of adv) { const t = GROUPS.find(g => g.id === a.x.grp).tag; (sec[t] = sec[t] || []).push(a); }
+    if (adv.length) {
+      L.push('■ 공유사항');
+      for (const t of ['S/W', '케이크', '상온', '스낵류·과일']) {
+        const a = sec[t]; if (!a) continue; L.push(`[${t}]`);
+        const up = a.filter(z => z.kind === 'up'), dn = a.filter(z => z.kind === 'down'), ck = a.filter(z => z.kind === 'chk');
+        if (up.length) L.push(`- 발주 증량 검토 : ${up.map(z => `${shareName(z.x.name)}(${z.why})`).join(', ')}`);
+        if (dn.length) L.push(`- 발주 감량 검토 : ${dn.map(z => `${shareName(z.x.name)}(${z.why})`).join(', ')}`);
+        if (ck.length) L.push(`- 요일별 발주 조정 : ${ck.map(z => `${shareName(z.x.name)}(${z.why})`).join(', ')}`);
+        L.push('');
+      }
+    }
+    return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  return {GROUPS, grpOf, shareName, analyze, rank, advise, shareText, RULE};
+})();
+
+/* ---------- 화면 ---------- */
+const FoodView = (() => {
+  let on = false, inited = false, sel = '', pend = null, tab = 'adv', bg = 'all', bp = 'wd', open = '', sortK = 'sold', shareEdited = null;
+  const app = () => $('#fd-app');
+  const f1 = v => (v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1));
+  const fw = v => (v == null ? '–' : Math.round(v).toLocaleString('ko-KR'));
+  const pct = v => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(1) + '%');
+  const dkk = k => { const d = parseKey(k); return `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`; };
+  const gname = id => FoodAn.GROUPS.find(g => g.id === id).name;
+  const prevOf = id => { const ids = FoodData.ids(), i = ids.indexOf(id); return i > 0 ? FoodData.week(ids[i - 1]) : null; };
+  const nick = () => { const me = Partners.me && Partners.me(); return me ? me.nick || me.name : ''; };
+
+  function inputCard(hasAny) {
+    return `<details class="card fd-in" id="fd-in"${hasAny ? '' : ' open'}><summary><span class="sv-ch"><b>지난주 엑셀 넣기</b><span class="note">재고·판매(일별)와 폐기(주간) 엑셀 — 복사해 붙여 넣거나 파일 2개를 한 번에 골라도 돼요</span></span></summary>
+      <div class="pf-row"><button type="button" class="ibtn" data-a="file">엑셀 파일 고르기</button><input type="file" id="fd-file" multiple accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" hidden></div>
+      <textarea id="fd-paste" class="pf-paste" rows="2" spellcheck="false" aria-label="엑셀 붙여넣기 칸" placeholder="엑셀에서 Ctrl+A → Ctrl+C 한 뒤 여기를 누르고 Ctrl+V. 재고·판매 표와 폐기 표를 하나씩 차례로 붙여 넣으면 돼요"></textarea>
+      <div id="fd-msg" class="pf-msg" role="status" hidden></div></details>`;
+  }
+  function pendHtml() {
+    if (!pend) return '';
+    const d = pend.daily, w = pend.waste, tgt = d ? d.start : sel;
+    const ex = tgt && FoodData.week(tgt);
+    return `${pend.err ? `<p class="pf-bad">${esc(pend.err)}</p>` : ''}
+      <ul class="fd-pl">
+        <li class="${d ? 'ok' : ''}">${d ? `✓ 재고·판매(일별) · ${esc(dkk(d.start))} ~ ${esc(dkk(d.end))} ${d.days}일 · 품목 ${new Set(d.rows.map(r => r.sku)).size}개 · ${d.rows.length}줄` : '재고·판매(일별) 엑셀 — 아직 없음'}</li>
+        <li class="${w ? 'ok' : ''}">${w ? `✓ 폐기(주간) · 품목 ${w.rows.length}개 · 폐기 ${w.rows.reduce((s, r) => s + r.wq, 0)}개 ${fw(w.rows.reduce((s, r) => s + r.wa, 0))}원` : '폐기(주간) 엑셀 — 아직 없음 (없어도 저장 가능, 판매 외 출고로 대신 셈)'}</li>
+      </ul>
+      ${d && d.days !== 7 ? `<p class="note">${d.days}일 치예요. 보통은 일주일(7일) 치를 넣어요.</p>` : ''}
+      ${!d && w ? `<p class="note">${tgt ? `폐기 엑셀만 넣으면 지금 보고 있는 ${esc(dkk(tgt))} 주에 붙여요.` : '재고·판매 엑셀을 먼저 넣어 주세요.'}</p>` : ''}
+      ${ex && d ? `<p class="pf-warn">${esc(dkk(tgt))} 주는 이미 있어요. 저장하면 새 엑셀로 바뀌어요.</p>` : ''}
+      <div class="pf-acts">${tgt && (d || ex) ? `<button type="button" class="ibtn pri" data-a="save">${esc(dkk(tgt))} 주로 저장</button>` : ''}<button type="button" class="ibtn" data-a="cancel">취소</button></div>`;
+  }
+  const showPend = () => { const m = $('#fd-msg'); if (!m) return; m.hidden = !pend; m.innerHTML = pendHtml(); };
+  const errMsg = e => (e && e.code === 'header' ? "머리글을 찾지 못했어요. 재고·판매 엑셀은 'SKU명·일자·판매 수량', 폐기 엑셀은 'SKU·폐기수량' 머리글까지 함께 복사해 주세요."
+    : e && e.code === 'empty' ? '품목 줄을 찾지 못했어요.' : e && e.code === 'xls' ? '예전 엑셀 형식(.xls)은 읽을 수 없어요. 복사해서 붙여 넣어 주세요.' : '엑셀을 읽지 못했어요. 복사해서 붙여 넣어 주세요.');
+  function take(grid) {
+    pend = pend || {};
+    try { const r = FoodData.parse(grid); pend[r.kind] = r; pend.err = ''; } catch (e) { console.warn(e); pend.err = errMsg(e); }
+    showPend(); const box = $('#fd-in'); if (box) box.open = true;
+  }
+
+  function tiles(A, P) {
+    const t = (l, v, s) => `<div class="tile"><b class="num">${v}</b><span>${l}</span><small class="num">${s}</small></div>`;
+    const dl = (a, b, unit) => (b == null ? '' : ` · 직전 주 ${a - b >= 0 ? '▲' : '▼'}${fw(Math.abs(a - b))}${unit}`);
+    return `<section class="sv-tiles fd-tiles">${[
+      t('주간 판매', `${fw(A.tot.sold)}개`, `${A.wd.length ? `평일 ${A.wd.length}일 · ` : ''}${A.we.length ? `주말 ${A.we.length}일` : ''}${P ? dl(A.tot.sold, P.tot.sold, '개') : ''}`),
+      t('매출금액', A.tot.soldAmt != null ? `${fw(A.tot.soldAmt)}원` : '—', A.tot.soldAmt != null ? '폐기 엑셀 기준' : '폐기 엑셀을 넣으면 나와요'),
+      t('폐기', `${fw(A.tot.waste)}개`, A.tot.wasteAmt != null ? `${fw(A.tot.wasteAmt)}원` : '판매 외 출고 기준'),
+      t('금액폐기율', pct(A.tot.wr), A.tot.wr != null ? `폐기금액 ÷ 매출금액${P && P.tot.wr != null ? ` · 직전 주 ${pct(P.tot.wr)}` : ''}` : '폐기 엑셀을 넣으면 나와요'),
+      t('품절', `${A.tot.soN}회`, `이른 품절(19시 전) ${A.items.reduce((s, x) => s + x.soWd.concat(x.soWe).filter(z => z.early).length, 0)}회${P ? dl(A.tot.soN, P.tot.soN, '회') : ''}`)
+    ].join('')}</section>`;
+  }
+  function groups(A, P) {
+    const d = (a, b) => { if (b == null) return ''; const v = Math.round((a - b) * 10) / 10; return `<i class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '▲' : v < 0 ? '▼' : '±'}${f1(Math.abs(v))}</i>`; };
+    return `<section class="fd-grp">${FoodAn.GROUPS.map(g => { const c = A.grp[g.id], p = P && P.grp[g.id]; if (!c.n) return ''; return `<div class="card fd-g"><b>${g.name}</b><span class="note">${c.n}개 품목</span>
+      <p class="num"><span>평일</span><strong>${f1(c.wd)}</strong>${p ? d(c.wd, p.wd) : ''}</p><p class="num"><span>주말</span><strong>${f1(c.we)}</strong>${p ? d(c.we, p.we) : ''}</p>
+      <small class="note num">하루 평균 · 폐기 ${fw(c.waste)}개${c.soN ? ` · 품절 ${c.soN}회` : ''}</small></div>`; }).join('')}</section>`;
+  }
+  const nameCell = (x, P) => `<th scope="row"><span class="fd-nm">${esc(x.name)}</span><small>${esc(gname(x.grp))}${P && !P.items.some(y => y.sku === x.sku) ? ' · <em class="pf-man">NEW</em>' : ''}</small></th>`;
+  const detailRow = (x, cols) => `<tr class="hit"><td colspan="${cols}"><div class="fd-day"><table><thead><tr><th></th>${Object.keys(x.days).sort().map(k => `<th>${esc(dkk(k))}</th>`).join('')}</tr></thead><tbody>
+      ${[['기초', 'open'], ['입고', 'in'], ['판매', 'sold'], ['판매 외 출고', 'out'], ['기말', 'close'], ['품절', 'so']].map(([l, f]) => `<tr><th>${l}</th>${Object.keys(x.days).sort().map(k => `<td class="num">${f === 'so' ? esc(x.days[k].so || '') : x.days[k][f]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></td></tr>`;
+  function section(A, P) {
+    const tabs = [['adv', '발주 조정 권고'], ['best', 'BEST · WORST'], ['waste', '폐기 많은 품목'], ['so', '품절 많은 품목'], ['slow', '안 나가는 품목'], ['all', '전체 품목']];
+    const head = `<nav class="stabs fd-tabs" aria-label="푸드 분석 보기">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}"${tab === k ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
+    let body = '';
+    const prevIt = sku => P && P.items.find(y => y.sku === sku);
+    if (tab === 'adv') {
+      const adv = FoodAn.advise(A);
+      body = adv.length ? `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr><th>품목</th><th>권고 (하루 발주)</th><th class="l">근거</th><th>평일 판매/일</th><th>주말 판매/일</th><th>주간 입고</th></tr></thead><tbody>
+        ${adv.map(a => `<tr data-x="${esc(a.x.sku)}" tabindex="0">${nameCell(a.x, P)}<td><span class="fd-b ${a.kind}">${esc(a.label)}</span></td><td class="fd-why">${esc(a.why)}<small>${esc(a.detail)}</small></td><td class="num">${f1(a.x.wdAvg)}</td><td class="num">${f1(a.x.weAvg)}</td><td class="num">${fw(a.x.in)}</td></tr>${open === a.x.sku ? detailRow(a.x, 6) : ''}`).join('')}</tbody></table></div>`
+        : '<p class="note">이번 주에는 권고할 품목이 없어요.</p>';
+      body += `<p class="note">주 3일 이상 입고되는 품목만 봐요. 품절은 그날 판매 외 출고 없이 솔드아웃된 날, 이른 품절은 19시 전. 증량: 이른 품절이 평일 ${FoodAn.RULE.soMin}일 이상(또는 주말 이틀 모두)이고 평균 품절 시각이 ${FoodAn.RULE.soBefore}시 전, 폐기 1개 이하 — 평균 13시 전이고 4번 이상이면 +2 · 감량: 폐기 ${FoodAn.RULE.wasteMin}개 이상이고 폐기율(폐기÷(판매+폐기)) ${FoodAn.RULE.wrMin}% 이상, 품절 1번 이하 · 둘 다면 요일별 조정. 기준은 임시예요.</p>`;
+    } else if (tab === 'best') {
+      const gs = [['all', '전체 (샌드위치·케이크·상온빵)']].concat(FoodAn.GROUPS.filter(g => A.grp[g.id].n).map(g => [g.id, g.name]));
+      const pool = A.items.filter(x => (bg === 'all' ? ['sw', 'cake', 'bread'].includes(x.grp) : x.grp === bg) && (bp === 'wd' ? A.wd.length : A.we.length));
+      const f = bp === 'wd' ? 'wdAvg' : 'weAvg', nd = bp === 'wd' ? A.wd.length : A.we.length;
+      const lst = (l, asc) => `<div class="card fd-rk"><b>${l}</b><ol>${FoodAn.rank(pool, f, 5, asc).map(x => `<li><span class="rk">${x.tie ? '공동 ' : ''}${x.rk}</span><span class="nm">${esc(x.name)}</span><span class="num v">${f1(x[f])}</span><small class="num">${fw(bp === 'wd' ? x.sw : x.se)}개${(() => { const p = prevIt(x.sku); return p ? ` · 직전 주 ${f1(p[f])}` : ''; })()}</small></li>`).join('')}</ol></div>`;
+      body = `<div class="fd-flt"><div class="seg">${gs.map(([k, l]) => `<button type="button" data-bg="${k}"${bg === k ? ' aria-pressed="true"' : ''}>${l}</button>`).join('')}</div>
+        <div class="seg">${[['wd', `평일 (${A.wd.length}일)`], ['we', `주말 (${A.we.length}일)`]].map(([k, l]) => `<button type="button" data-bp="${k}"${bp === k ? ' aria-pressed="true"' : ''}>${l}</button>`).join('')}</div></div>
+        ${nd ? `<div class="fd-rks">${lst('BEST 5 · 하루 평균', false)}${lst('WORST 5 · 하루 평균', true)}</div>` : '<p class="note">이 주에는 해당 요일이 없어요.</p>'}
+        <p class="note">하루 평균 = 판매 합 ÷ 일수, 같은 값은 공동 순위로 모두 보여요. 케이크에서는 마카롱·마롱 마들렌을 빼요.</p>`;
+    } else if (tab === 'waste') {
+      const list = A.items.filter(x => x.waste > 0).sort((a, b) => (b.wasteAmt || 0) - (a.wasteAmt || 0) || b.waste - a.waste);
+      body = list.length ? `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr><th>품목</th><th>폐기</th><th>폐기금액</th><th>폐기율</th><th>판매</th><th>${A.hasWaste ? '판매 외 출고 요일' : '출고 요일'}</th></tr></thead><tbody>
+        ${list.map(x => `<tr data-x="${esc(x.sku)}" tabindex="0">${nameCell(x, P)}<td class="num q">${x.waste}</td><td class="num">${x.wasteAmt != null ? fw(x.wasteAmt) : '–'}</td><td class="num ${x.wr >= 20 ? 'down' : ''}">${x.wr.toFixed(0)}%</td><td class="num">${x.sold}</td><td>${esc(x.outDays.map(k => WD[parseKey(k).getDay()]).join('·'))}</td></tr>${open === x.sku ? detailRow(x, 6) : ''}`).join('')}</tbody></table></div>
+        <p class="note">${A.hasWaste ? '폐기 수량·금액은 폐기 엑셀, 요일은 재고 엑셀의 판매 외 출고(폐기 말고도 다른 출고가 섞일 수 있어요).' : '폐기 엑셀이 없어서 판매 외 출고 수량으로 셌어요.'} 폐기율 = 폐기 ÷ (판매 + 폐기).</p>`
+        : '<p class="note">이번 주에는 폐기가 없어요.</p>';
+    } else if (tab === 'so') {
+      const list = A.items.filter(x => x.soN > 0).sort((a, b) => b.soN - a.soN || (a.soAvg || '').localeCompare(b.soAvg || ''));
+      body = list.length ? `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr><th>품목</th><th>품절</th><th>평균 시각</th><th class="l">요일·시각</th><th>폐기</th></tr></thead><tbody>
+        ${list.map(x => `<tr data-x="${esc(x.sku)}" tabindex="0">${nameCell(x, P)}<td class="num q">${x.soWd.length ? `평일 ${x.soWd.length}` : ''}${x.soWd.length && x.soWe.length ? ' · ' : ''}${x.soWe.length ? `주말 ${x.soWe.length}` : ''}</td><td class="num">${esc(x.soAvg)}</td><td class="fd-why">${x.soWd.concat(x.soWe).sort((a, b) => a.d.localeCompare(b.d)).map(s => `<span class="${s.early ? 'fd-e' : ''}">${WD[parseKey(s.d).getDay()]} ${s.t}</span>`).join(' · ')}</td><td class="num">${x.waste}</td></tr>${open === x.sku ? detailRow(x, 5) : ''}`).join('')}</tbody></table></div>
+        <p class="note">품절 = 그날 판매 외 출고(폐기 등) 없이 솔드아웃 시간이 찍힌 날. 굵은 글씨는 19시 전 이른 품절이에요.</p>`
+        : '<p class="note">이번 주에는 품절이 없어요.</p>';
+    } else if (tab === 'slow') {
+      const pk = A.items.filter(x => !x.daily && x.close > 0 && x.sold <= 3 && x.stock0 > 0 && x.sold / x.stock0 < .2 && !/^\(복리\)/.test(x.name)).sort((a, b) => a.sold - b.sold || b.close - a.close);
+      const dl = A.items.filter(x => x.daily && x.st != null && x.st < 70 && !/^\(복리\)/.test(x.name)).sort((a, b) => a.st - b.st);
+      body = `<h3 class="fd-h">자주 입고되는 품목 중 판매율 낮은 것 <small class="note">주 3일 이상 입고 · 판매 ÷ 입고 70% 미만</small></h3>${dl.length ? `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr><th>품목</th><th>판매율</th><th>입고</th><th>판매</th><th>폐기</th><th>주말 기말</th></tr></thead><tbody>
+        ${dl.map(x => `<tr data-x="${esc(x.sku)}" tabindex="0">${nameCell(x, P)}<td class="num q down">${x.st.toFixed(0)}%</td><td class="num">${x.in}</td><td class="num">${x.sold}</td><td class="num">${x.waste}</td><td class="num">${x.close}</td></tr>${open === x.sku ? detailRow(x, 6) : ''}`).join('')}</tbody></table></div>` : '<p class="note">없어요.</p>'}
+        <h3 class="fd-h">재고가 있는데 거의 안 팔린 품목 <small class="note">가끔 입고되는 스낵·패키지 등 · 주초 재고+입고의 20% 미만 판매</small></h3>${pk.length ? `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr><th>품목</th><th>주간 판매</th><th>주초 재고+입고</th><th>마지막 날 재고</th></tr></thead><tbody>
+        ${pk.map(x => `<tr data-x="${esc(x.sku)}" tabindex="0">${nameCell(x, P)}<td class="num q">${x.sold}</td><td class="num">${x.stock0}</td><td class="num">${x.close}</td></tr>${open === x.sku ? detailRow(x, 4) : ''}`).join('')}</tbody></table></div>` : '<p class="note">없어요.</p>'}`;
+    } else {
+      const S = {sold:(a, b) => b.sold - a.sold, wd:(a, b) => b.wdAvg - a.wdAvg, we:(a, b) => b.weAvg - a.weAvg, waste:(a, b) => b.waste - a.waste, so:(a, b) => b.soN - a.soN, grp:(a, b) => FoodAn.GROUPS.findIndex(g => g.id === a.grp) - FoodAn.GROUPS.findIndex(g => g.id === b.grp) || b.sold - a.sold};
+      const list = A.items.slice().sort(S[sortK] || S.sold), hd = (k, l) => `<th><button type="button" class="fd-sort" data-sort="${k}"${sortK === k ? ' aria-pressed="true"' : ''}>${l}${sortK === k ? ' ▾' : ''}</button></th>`;
+      body = `<div class="pf-tw"><table class="pf-t fd-t"><thead><tr>${hd('grp', '품목 (분류)')}${hd('sold', '주간 판매')}${hd('wd', '평일/일')}${hd('we', '주말/일')}<th>입고</th>${hd('waste', '폐기')}${hd('so', '품절')}<th>직전 주</th></tr></thead><tbody>
+        ${list.map(x => { const p = prevIt(x.sku); return `<tr data-x="${esc(x.sku)}" tabindex="0">${nameCell(x, P)}<td class="num q">${x.sold}</td><td class="num">${f1(x.wdAvg)}</td><td class="num">${f1(x.weAvg)}</td><td class="num">${x.in || '–'}</td><td class="num">${x.waste || '–'}</td><td class="num">${x.soN || '–'}</td><td class="num">${p ? `${p.sold}<i class="${x.sold - p.sold >= 0 ? 'up' : 'down'}">${x.sold - p.sold >= 0 ? '▲' : '▼'}${Math.abs(x.sold - p.sold)}</i>` : '–'}</td></tr>${open === x.sku ? detailRow(x, 8) : ''}`; }).join('')}</tbody></table></div>
+        <p class="note">줄을 누르면 요일별 기초·입고·판매·출고·기말·품절 시각이 보여요.</p>`;
+    }
+    return `<section class="card fd-sec">${head}<div class="fd-body">${body}</div></section>`;
+  }
+  function shareCard(A, P) {
+    const txt = shareEdited != null ? shareEdited : FoodAn.shareText(A, P ? FoodAn.analyze(P) : null, nick());
+    return `<section class="card fd-share" aria-labelledby="fd-sh"><div class="ch"><h2 id="fd-sh">공유글</h2><span class="note">평일/주말 하루 평균 → BEST(평일·주말) → 신규 → 공유사항 순서 · 고쳐서 복사할 수 있어요</span><span class="grow"></span>${shareEdited != null ? '<button type="button" class="ibtn sm" data-a="regen">다시 만들기</button>' : ''}<button type="button" class="ibtn pri" data-a="copy">복사</button></div>
+      <textarea id="fd-txt" class="fd-txt" rows="${Math.min(30, txt.split('\n').length + 1)}" spellcheck="false">${esc(txt)}</textarea></section>`;
+  }
+
+  function render() {
+    if (!on) return;
+    const ids = FoodData.ids(); if (!sel || !ids.includes(sel)) sel = ids[ids.length - 1] || '';
+    const w = sel ? FoodData.week(sel) : null, A = FoodAn.analyze(w), P = A ? FoodAn.analyze(prevOf(sel)) : null;
+    const keepPaste = $('#fd-paste') ? $('#fd-paste').value : '', wasOpen = $('#fd-in') ? $('#fd-in').open : null;
+    const nav = ids.length ? `<section class="pf-nav fd-nav"><button type="button" class="ib" data-a="wprev" aria-label="이전 주"${ids.indexOf(sel) <= 0 ? ' disabled' : ''}>‹</button>
+      <select id="fd-sel" aria-label="주 고르기">${ids.slice().reverse().map(id => { const x = FoodData.week(id); return `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(dkk(x.start))} ~ ${esc(dkk(x.end))}${x.waste ? '' : ' · 폐기 엑셀 없음'}</option>`; }).join('')}</select>
+      <button type="button" class="ib" data-a="wnext" aria-label="다음 주"${ids.indexOf(sel) >= ids.length - 1 ? ' disabled' : ''}>›</button>
+      ${P ? `<span class="note">직전 주 ${esc(dkk(P.start))} ~ ${esc(dkk(P.end))}와 비교</span>` : '<span class="note">직전 주 자료가 생기면 비교가 같이 나와요</span>'}<span class="grow"></span>
+      <button type="button" class="ibtn sm danger" data-a="del">이 주 지우기</button></section>` : '';
+    app().innerHTML = inputCard(ids.length) + nav + (A ? tiles(A, P) + groups(A, P) + section(A, P) + shareCard(A, w ? prevOf(sel) : null)
+      : `<section class="card pf-empty"><h2>아직 넣은 주가 없어요</h2><p class="note">매주 지난주 일주일 치 '재고·판매(일별)'와 '폐기' 엑셀을 넣으면 분류별 평일/주말 평균, BEST·WORST, 폐기·품절, 발주 조정 권고와 공유글을 만들어 드려요.</p></section>`);
+    $('#fd-paste').value = keepPaste; if (wasOpen != null && (wasOpen || pend)) $('#fd-in').open = true; showPend();
+    $('#fd-sub').textContent = A ? `${dkk(A.start)} ~ ${dkk(A.end)} 주간` : '주간 재고·판매·폐기';
+  }
+
+  function init() {
+    if (inited) return; inited = true; FoodData.start();
+    const a = app();
+    a.addEventListener('paste', e => { if (e.target.id !== 'fd-paste') return; const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return; e.preventDefault(); take(SalesData.gridOf(t)); });
+    a.addEventListener('input', e => {
+      if (e.target.id === 'fd-paste' && e.target.value.length > 20) { const v = e.target.value; e.target.value = ''; take(SalesData.gridOf(v)); }
+      if (e.target.id === 'fd-txt') shareEdited = e.target.value;
+    });
+    a.addEventListener('change', async e => {
+      if (e.target.id === 'fd-sel') { sel = e.target.value; open = ''; shareEdited = null; render(); }
+      if (e.target.id === 'fd-file') {
+        const fs = [...(e.target.files || [])]; e.target.value = '';
+        for (const f of fs) { try { take(await SalesData.gridFile(f)); } catch (err) { pend = pend || {}; pend.err = `${f.name}: ${errMsg(err)}`; showPend(); } }
+      }
+    });
+    const toggle = tr => { open = open === tr.dataset.x ? '' : tr.dataset.x; render(); const n = app().querySelector(`tr[data-x="${CSS.escape(tr.dataset.x)}"]`); if (n) n.focus({preventScroll:true}); };
+    a.addEventListener('keydown', e => { const tr = e.target.closest && e.target.closest('tr[data-x]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(tr); } });
+    a.addEventListener('click', async e => {
+      const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; open = ''; render(); return; }
+      const g = e.target.closest('[data-bg]'); if (g) { bg = g.dataset.bg; render(); return; }
+      const p = e.target.closest('[data-bp]'); if (p) { bp = p.dataset.bp; render(); return; }
+      const s = e.target.closest('[data-sort]'); if (s) { sortK = s.dataset.sort; render(); return; }
+      const tr = e.target.closest('tr[data-x]'); if (tr) { toggle(tr); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const ids = FoodData.ids(), i = ids.indexOf(sel);
+      switch (b.dataset.a) {
+        case 'file': $('#fd-file').click(); break;
+        case 'cancel': pend = null; $('#fd-paste').value = ''; showPend(); break;
+        case 'save': {
+          const d = pend && pend.daily, w = pend && pend.waste, id = d ? d.start : sel; if (!id) break;
+          b.disabled = true;
+          const patch = {}; if (d) Object.assign(patch, {start:d.start, end:d.end, rows:FoodData.packD(d.rows), src:'엑셀'}); if (w) patch.waste = FoodData.packW(w.rows); else if (d) patch.waste = '';
+          try { await FoodData.save(id, patch); pend = null; sel = id; shareEdited = null; open = ''; $('#fd-paste').value = ''; render(); $('#fd-in').open = false; UI.toast(`${dkk(id)} 주를 저장했어요`); }
+          catch (err) { b.disabled = false; UI.toast('저장하지 못했어요. 연결을 확인해 주세요'); }
+          break;
+        }
+        case 'wprev': if (i > 0) { sel = ids[i - 1]; open = ''; shareEdited = null; render(); } break;
+        case 'wnext': if (i < ids.length - 1) { sel = ids[i + 1]; open = ''; shareEdited = null; render(); } break;
+        case 'del': UI.confirm(`${esc(dkk(sel))} 주 푸드 자료를 지울까요?`, () => { FoodData.remove(sel).then(() => { sel = ''; render(); UI.toast('지웠어요'); }).catch(() => UI.toast('지우지 못했어요')); }, '지우기', true); break;
+        case 'copy': UI.copyText($('#fd-txt').value, '공유글을 복사했어요'); break;
+        case 'regen': shareEdited = null; render(); break;
+      }
+    });
+    FoodData.subscribe(() => render());
+    Partners.subscribe(() => { if (shareEdited == null) render(); });
+  }
+  return {show() { on = true; init(); render(); }, hide() { on = false; }, _sel:() => sel};
+})();
+
 /* ==================== 홈 · 캘린더 ====================
    가상 데이터(DB): 매출·품목·프로모션·재고 — STEP 1~3에서 실제 데이터로 교체.
    실제 저장: 캘린더(calendar), 파트너(Partners), 근무표(Schedule). */
@@ -5557,12 +5985,12 @@ const Settings = (() => {
   async function workspaceJSON() {
     let calendar = [], promos = [], promoState = [];
     try { calendar = Data.mode === 'db' ? await Data.getAll('calendar') : []; } catch (e) { /* 캘린더 없이 */ }
-    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [];
-    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); } catch (e) { /* 프로모션·발주차트 없이 */ }
+    let order = [], orderLog = [], calRepeat = [], calEvent = [], salesDay = [], promoUsd = [], promoCfg = [], salesKpi = [], foodWeek = [];
+    try { promos = await Data.getAll('promos'); promoState = await Data.getAll('promoState'); order = await Data.getAll('order'); orderLog = await Data.getAll('orderLog'); calRepeat = await Data.getAll('calRepeat'); calEvent = await Data.getAll('calEvent'); salesDay = await Data.getAll('salesDay'); promoUsd = await Data.getAll('promoUsd'); promoCfg = await Data.getAll('promoCfg'); salesKpi = await Data.getAll('salesKpi'); foodWeek = await Data.getAll('foodWeek'); } catch (e) { /* 프로모션·발주차트 없이 */ }
     return JSON.stringify({app:'workspace', v:1, exportedAt:new Date().toISOString(),
       partners:Partners.list().map(p => Object.assign({id:p.id}, Partners.stripForSave(p))), partnerConfig:Partners.config(),
       schedule:Schedule.exportData(), calendar:calendar.map(([id, d]) => Object.assign({id}, d)),
-      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d))});
+      promos:promos.map(([id, d]) => Object.assign({id}, d)), promoState:promoState.map(([id, d]) => Object.assign({id}, d)), order:order.map(([id, d]) => Object.assign({id}, d)), orderLog:orderLog.map(([id, d]) => Object.assign({id}, d)), calRepeat:calRepeat.map(([id, d]) => Object.assign({id}, d)), calEvent:calEvent.map(([id, d]) => Object.assign({id}, d)), salesDay:salesDay.map(([id, d]) => Object.assign({id}, d)), promoUsd:promoUsd.map(([id, d]) => Object.assign({id}, d)), promoCfg:promoCfg.map(([id, d]) => Object.assign({id}, d)), salesKpi:salesKpi.map(([id, d]) => Object.assign({id}, d)), foodWeek:foodWeek.map(([id, d]) => Object.assign({id}, d))});
   }
   function restore(text) {
     const o = parse(text); if (!o) return;
@@ -5575,14 +6003,14 @@ const Settings = (() => {
         await Partners.putMany(o.partners.filter(p => p && p.id), {replace:true});
         await Schedule.importData(o.schedule, {replaceAll:true});
         for (const c of o.calendar || []) if (c && c.id && c.date && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set('calendar', c.id, d); }
-        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
+        for (const col of ['promos', 'promoState', 'order', 'orderLog', 'calRepeat', 'calEvent', 'salesDay', 'promoUsd', 'promoCfg', 'salesKpi', 'foodWeek']) for (const c of o[col] || []) if (c && c.id && /^[\w\-.~:@+]+$/.test(c.id)) { const d = Object.assign({}, c); delete d.id; await Data.set(col, c.id, d); }
         showResult('백업을 되살렸어요');
       } catch (e) { console.error(e); UI.toast('되살리는 중에 문제가 생겼어요'); }
     }, '되살리기', true);
   }
   /* Claude가 만든 업데이트 파일: {app:'workspace-update', v:1, title, made, docs:{'order/chart':{…}, 'promos/<id>':{…}}} */
-  const UP_OK = /^(order|promos|promoState|calendar|calEvent|promoUsd|promoCfg|salesKpi)\/[\w\-.~:@+]+$/;
-  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트', promoUsd:'프로모션 성과 이름 설정', promoCfg:'리저브 프로모션 품목', salesKpi:'일 매출 실적'};
+  const UP_OK = /^(order|promos|promoState|calendar|calEvent|promoUsd|promoCfg|salesKpi|foodWeek)\/[\w\-.~:@+]+$/;
+  const UP_NAME = {order:'발주차트', promos:'프로모션', promoState:'프로모션 기물 체크', calendar:'캘린더 일정', calEvent:'프로모션/이벤트', promoUsd:'프로모션 성과 이름 설정', promoCfg:'리저브 프로모션 품목', salesKpi:'일 매출 실적', foodWeek:'푸드 주간 자료'};
   function applyUpdate(text) {
     const o = parse(text); if (!o) return;
     if (o.app !== 'workspace-update' || !o.docs || typeof o.docs !== 'object') { UI.toast('업데이트 파일이 아니에요'); return; }
@@ -5678,7 +6106,7 @@ const renderPage = p => {
 };
 
 /* ==================== 라우팅 ==================== */
-const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크', perf:'프로모션 성과점검', salesv:'매출분석'}; PAGES.forEach(p => TITLES[p.id] = p.title);
+const TITLES = {home:'홈 대시보드', schedule:'스케줄링', settings:'설정', nowpromo:'현재 프로모션', order:'발주체크', perf:'프로모션 성과점검', salesv:'매출분석', food:'푸드 분석'}; PAGES.forEach(p => TITLES[p.id] = p.title);
 const closeNav = () => { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); };
 let lastView = '';
 const route = () => {
@@ -5690,6 +6118,7 @@ const route = () => {
   else if (h === 'order') { view = 'order'; navId = 'order'; }
   else if (h === 'promo') { view = 'perf'; navId = 'promo'; }
   else if (h === 'sales') { view = 'salesv'; navId = 'sales'; }
+  else if (h === 'food') { view = 'food'; navId = 'food'; }
   else if (PAGES.some(p => p.id === h)) { view = 'page'; navId = h; }
   document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + navId ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#view-home').hidden = view !== 'home';
@@ -5700,9 +6129,11 @@ const route = () => {
   $('#view-order').hidden = view !== 'order';
   $('#view-perf').hidden = view !== 'perf';
   $('#view-sales').hidden = view !== 'salesv';
+  $('#view-food').hidden = view !== 'food';
   if (view !== 'order') OrderView.hide(); else OrderView.show();
   if (view !== 'perf') PerfView.hide(); else PerfView.show();
   if (view !== 'salesv') SalesView.hide(); else SalesView.show();
+  if (view !== 'food') FoodView.hide(); else FoodView.show();
   if (view !== 'nowpromo') PromoView.hide(); else PromoView.show(sub);
   if (view !== 'schedule') Schedule.hide();
   if (view !== 'settings') Settings.hide();
@@ -5728,7 +6159,7 @@ Schedule.boot();
 route();
 
 /* 자동 테스트에서만 내부 모듈 접근 허용 */
-if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView};
+if (window.__WS_TEST) window.__ws = {Schedule, Partners, Settings, Data, CalStore, Promo, OrderChart, OrderLog, IntranetPDF, SalesData, Perf, PerfView, SalesKpi, SalesView, FoodData, FoodAn, FoodView};
 
 }
 </script>
