@@ -1371,6 +1371,7 @@ i.y{background:#ffe96b}i.b{background:#93d9f5}
 .gm-lt tfoot th,.gm-lt tfoot td{background:var(--mint);font-weight:800;border-top:2px solid var(--green)}
 .gm-chk ul{display:grid;gap:4px;font-size:13.5px}.gm-chk li{padding:6px 10px;border-radius:8px;background:var(--tile)}.gm-chk li.law{background:var(--warnbg)}.gm-chk li.warn{background:var(--redbg)}.gm-chk li b{margin-right:6px}
 .fd-pl li.bad{color:var(--red);font-weight:700}
+.gm-disp{font-weight:800;color:var(--c-ext)}
 </style>
 <style>
 /* ===== 자료실 ===== */
@@ -3638,17 +3639,31 @@ const SalesData = (() => {
     } catch (e) { /* 기본 경로 사용 */ }
     if (!z.names.includes(path)) path = z.names.filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
     const st = path && await z.read(path); if (!st) { const x = new Error('no sheet'); x.code = 'format'; throw x; }
-    const grid = [];
-    for (const r of xml(st).getElementsByTagName('row')) {
-      const ri = +r.getAttribute('r') - 1, row = [];
-      for (const c of r.getElementsByTagName('c')) {
-        const ci = colIdx(c.getAttribute('r')), t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
-        const val = t === 's' ? (ss[+(v && v.textContent)] || '') : t === 'inlineStr' ? tx(c) : v ? v.textContent : '';
-        row[ci < 0 ? row.length : ci] = val;
+    /* 글자색 (2026-12-16: 근태실적에서 파란 글씨 날짜 = 다른 매장 근무일, 파견 직원 구분용) — 셀 s → cellXfs fontId → fonts color */
+    let xfColor = [];
+    try {
+      const sT = await z.read('xl/styles.xml');
+      if (sT) {
+        const sd = xml(sT), fe = sd.getElementsByTagName('fonts')[0], xe = sd.getElementsByTagName('cellXfs')[0], kids = (el, n) => el ? [...el.children].filter(e => e.localName === n) : [];
+        const fonts = kids(fe, 'font').map(f => { const c = kids(f, 'color')[0]; return !c ? '' : c.getAttribute('rgb') || (c.getAttribute('indexed') != null ? 'idx' + c.getAttribute('indexed') : c.getAttribute('theme') != null ? 'theme' + c.getAttribute('theme') : ''); });
+        xfColor = kids(xe, 'xf').map(x => fonts[+x.getAttribute('fontId') || 0] || '');
       }
-      grid[ri >= 0 ? ri : grid.length] = Array.from(row, x => x == null ? '' : x);
+    } catch (e) { xfColor = []; }
+    const grid = [], color = [];
+    for (const r of xml(st).getElementsByTagName('row')) {
+      const ri = +r.getAttribute('r') - 1, row = [], crow = [];
+      for (const c of r.getElementsByTagName('c')) {
+        const ci = colIdx(c.getAttribute('r')), t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], si = c.getAttribute('s');
+        const val = t === 's' ? (ss[+(v && v.textContent)] || '') : t === 'inlineStr' ? tx(c) : v ? v.textContent : '';
+        const at = ci < 0 ? row.length : ci; row[at] = val;
+        if (si && xfColor[+si]) crow[at] = xfColor[+si];
+      }
+      const at = ri >= 0 ? ri : grid.length;
+      grid[at] = Array.from(row, x => x == null ? '' : x); color[at] = crow;
     }
-    return Array.from(grid, x => x || []);
+    const out = Array.from(grid, x => x || []);
+    if (xfColor.length) out.color = color;
+    return out;
   }
 
   /* ---------- 예전 엑셀 .xls (BIFF8, 사내 시스템 내려받기 파일) — 첫 번째 시트만 ---------- */
@@ -5548,16 +5563,21 @@ const Labor = (() => {
     const hr = grid[h].map(x => clean(x).replace(/\s/g, '')), col = n => hr.indexOf(n);
     const c0 = col('심야') + 1, dates = datesOf(grid[h].slice(c0).filter(x => clean(x)));
     if (!dates) { const e = new Error('dates'); e.code = 'dates'; throw e; }
-    const people = [], checks = [];
+    const people = [], checks = [], col0 = grid.color;
+    /* 파란 글씨 날짜 = 다른 매장에서 일한 날 (파견 직원은 그 사람의 한 달 근태가 다 들어 있음) */
+    const blue = v => { if (!v) return false; if (/^idx(12|39)$/.test(v)) return true; const m = /^(?:[0-9A-F]{2})?([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/i.exec(v); return !!m && parseInt(m[3], 16) >= 0xC0 && parseInt(m[1], 16) <= 0x60 && parseInt(m[2], 16) <= 0x60; };
     for (let i = h + 1; i < grid.length; i++) {
       const r = grid[i] || [], who = clean(r[col('사원')]).split('\n').map(clean).filter(Boolean);
       if (!who.length || !who[0]) continue;
       const name = who[0], grade = who.length > 2 ? who[who.length - 1] : (who[1] && !/^\d+$/.test(who[1]) ? who[1] : '');
-      const days = dates.map((k, j) => { const p = clean(r[c0 + j]).split('\n').map(clean); return {k, code:p[0] || '', label:p[1] || '', s:p[2] || '', e:p[3] || ''}; });
+      const days = dates.map((k, j) => { const p = clean(r[c0 + j]).split('\n').map(clean); return {k, code:p[0] || '', label:p[1] || '', s:p[2] || '', e:p[3] || '', away:blue(col0 && col0[i] && col0[i][c0 + j])}; });
       const num = c => { const v = parseFloat(clean(r[col(c)]).replace(/,/g, '')); return Number.isFinite(v) ? v : 0; };
       people.push(person({name, grade, file:{base:num('기본급'), juhu:num('주휴'), beop:num('법근'), hyu:num('휴근'), ot:hm(r[col('연장')]), nt:hm(r[col('심야')])}}, days, checks));
     }
     if (!people.length) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+    /* 붙여넣기는 글자색이 없어 파견을 못 가림 → 스케줄링 파트너에 없는 사람을 알려 줌 */
+    const ps = !col0 && typeof Partners !== 'undefined' ? Partners.list() : [];
+    if (ps.length) for (const p of people) if (!ps.some(q => q.name === p.name)) checks.push({who:p.name, kind:'warn', msg:'스케줄링 파트너에 없는 사람이에요. 파견 직원이면 엑셀 파일로 올려 주세요 — 붙여넣기로는 다른 매장 근무일을 뺄 수 없어 한 달 치로 계산돼요'});
     const from = dates[0], to = dates[dates.length - 1], d0 = +from.slice(8);
     const type = people.some(p => p.g === 'PA') || d0 === 1 ? 's' : 'h';
     const m = type === 's' ? nextM(from.slice(0, 7)) : to.slice(0, 7);
@@ -5588,27 +5608,39 @@ const Labor = (() => {
       else if (seg.length > 1) checks.push({who:p.name, kind:'info', msg:note});
     }
     const soAt = k => { let c = seg[0].c; for (const s of seg) if (!s.from || k >= s.from) c = s.c; return c; };
-    let base = 0, hyuH = 0, beopH = 0, ntC = 0, last = '', soSum = 0, nd = 0;
+    /* 파견: 파란 글씨(다른 매장) 날은 빼고 우리 매장에서 일한 날만 (2026-12-16 사용자 확인 — 1~2일 파견인데 한 달 치로 계산되던 문제) */
+    const away = days.filter(d => d.away && (d.code || d.s)).length, disp = away > 0;
+    let base = 0, hyuH = 0, beopH = 0, ntC = 0, last = '', soSum = 0, nd = 0, paidAll = 0, paidHere = 0, here = 0, otHere = 0, ntHere = 0, hyuN = 0;
     days.forEach((d, i) => {
       if (!d.code && !d.s) return; nd++; soSum += soAt(d.k); if (d.code) last = d.k;
-      if (PAID.has(d.code)) base += soAt(d.k);
-      if (d.code === 'GB1') hyuH += Math.min(ws[i], (sal ? 8 : soAt(d.k)) * 60) / 60;
-      if (d.code === 'GB3') beopH += Math.min(ws[i], 480) / 60;
       ntC += nightOf(d);
+      if (PAID.has(d.code)) paidAll++;
+      if (d.away) return;
+      here++;
+      if (PAID.has(d.code)) { paidHere++; base += soAt(d.k); }
+      otHere += Math.max(0, ws[i] - soAt(d.k) * 60); ntHere += nightOf(d);
+      if (d.code === 'GB1') { hyuN++; hyuH += Math.min(ws[i], (sal ? 8 : soAt(d.k)) * 60) / 60; }
+      if (d.code === 'GB3') beopH += Math.min(ws[i], 480) / 60;
       if (d.code === 'GB3' && ws[i] > 480) checks.push({who:p.name, kind:'law', msg:`${+d.k.slice(5, 7)}/${+d.k.slice(8)} 법정휴일근무 ${fH(ws[i])} — 8시간 넘은 ${ws[i] - 480}분은 휴일 연장이라 2배 대상 (파일에서는 일반 연장에 들어가 있어요)`});
     });
     if (Math.abs(ntC - p.file.nt) > 1) checks.push({who:p.name, kind:'warn', msg:`심야 계산 ${fH(ntC)} · 파일 ${fH(p.file.nt)}`});
     /* 주(월~일) 52시간 · 연봉제 정상근무 6일 */
-    const wk = {}; days.forEach((d, i) => { if (!ws[i]) return; const w = wk[mondayKey(d.k)] = wk[mondayKey(d.k)] || {t:0, n:0}; w.t += ws[i]; if (d.code === '000') w.n++; });
+    const wk = {}; if (!disp) days.forEach((d, i) => { if (!ws[i]) return; const w = wk[mondayKey(d.k)] = wk[mondayKey(d.k)] || {t:0, n:0}; w.t += ws[i]; if (d.code === '000') w.n++; });
     for (const [mk, w] of Object.entries(wk)) {
       const lb = `${+mk.slice(5, 7)}/${+mk.slice(8)} 주`;
       if (w.t > 52 * 60) checks.push({who:p.name, kind:'law', msg:`${lb} 근로 ${fH(w.t)} — 주 52시간 초과`});
       if (sal && w.n >= 6) checks.push({who:p.name, kind:'law', msg:`${lb} 정상근무 ${w.n}일 — 주 40시간 넘는 부분이 연장으로 안 잡혔을 수 있어요`});
     }
     const avgSo = nd ? soSum / nd : seg[0].c;
-    return {name:p.name, grade:p.grade, g:p.g, so:seg.map(s => s.c).join('→'), soNow:soAt('9999'), note, last,
+    if (!disp) return {name:p.name, grade:p.grade, g:p.g, so:seg.map(s => s.c).join('→'), soNow:soAt('9999'), note, last,
       baseDays:p.file.base, juhu:p.file.juhu, beop:p.file.beop, hyu:p.file.hyu, ot:p.file.ot / 60, nt:p.file.nt / 60,
       baseH:sal ? 0 : base + p.file.juhu * avgSo, hyuH:hyuH + beopH, maxW:maxW / 60};
+    /* 주휴는 한 달 치가 들어 있어서 우리 매장 유급일 비율만큼만 (회사 배분 방식 미정 — 추정) */
+    const juhu = paidAll ? Math.round(p.file.juhu * paidHere / paidAll * 100) / 100 : 0;
+    checks.push({who:p.name, kind:'info', msg:`파견 — 우리 매장 근무 ${here}일만 계산 (파란 글씨 다른 매장 ${away}일 제외, 주휴는 유급일 비율만큼 ${juhu}일)`});
+    return {name:p.name, grade:p.grade, g:p.g, so:seg.map(s => s.c).join('→'), soNow:soAt('9999'), note, last, disp:true, here, away,
+      baseDays:paidHere, juhu, beop:0, hyu:hyuN, ot:otHere / 60, nt:ntHere / 60,
+      baseH:sal ? 0 : base + juhu * avgSo, hyuH:hyuH + beopH, maxW:maxW / 60};
   }
   const qty = x => ({base:x.baseH, hyu:1.5 * x.hyuH, ot:1.5 * x.ot + .5 * x.nt});
 
@@ -5619,6 +5651,7 @@ const Labor = (() => {
     const rest = []; for (let d = parseKey(f.last), e = parseKey(end); ;) { d.setDate(d.getDate() + 1); if (d > e) break; rest.push(key(d)); }
     const done = Math.max(1, Math.round((parseKey(f.last) - parseKey(f.from)) / 864e5) + 1);
     for (const x of f.people) {
+      if (x.disp) { out.push(Object.assign({}, x, {proj:{days:rest.length, sched:0, avg:0}})); continue; }   /* 파견: 남은 날 늘리지 않음 */
       const p = ps.find(q => q.name === x.name), sal = x.g === 'PA', so = sal ? 8 : x.soNow;
       const add = {days:0, base:0, hyuH:0, ot:0, nt:0, sched:0, avg:0};
       for (const k of rest) {
@@ -5951,7 +5984,7 @@ const ClosingView = (() => {
       return `<tr><th scope="row"><span>${Labor.G[g]}</span><small>${esc(srcTxt(r))}${r.src === 'att' && g !== 'PA' ? ` · 시간당 ${fw(r.U.u.base)}원${r.U.u.base < ({2026:10320, 2027:10700}[+m.slice(0, 4)] || 0) ? ' — 최저임금보다 낮게 계산됨, 직급·시간 가정 확인 필요' : ''}` : ''}${r.src === 'att' && g === 'PA' ? ' · 급료는 고정' : ''}</small></th>
         <td class="num">${fw(r.base)}</td><td class="num">${fw(r.hyu)}</td><td class="num">${fw(r.ot)}</td><td class="num gm-fin">${fw(r.sum)}</td><td class="num">${sp != null && P.wPA != null ? fw(sp) : '–'}</td>${A ? `<td class="num gm-act">${sa != null ? fw(sa) : '–'}</td>` : ''}</tr>`; }).join('') : '';
     const ppl = LF ? Labor.GS.flatMap(g => { const r = LF.g[g]; return (r.people || []).map(x => { const q = Labor.qty(x), amt = r.src === 'att' ? (g === 'PA' ? 0 : q.base * r.U.u.base) + q.hyu * r.U.u.hyu + q.ot * r.U.u.ot : null;
-      return `<tr><th scope="row">${esc(x.name)}<small>${esc(x.grade)}${x.note ? ' · ' + esc(x.note) : ''}</small></th><td class="num">${esc(x.so)}h</td><td class="num">${x.baseDays}</td><td class="num">${x.juhu}</td><td class="num">${x.ot.toFixed(1)}</td><td class="num">${x.nt.toFixed(1)}</td><td class="num">${x.hyuH.toFixed(1)}</td><td>${x.proj ? `${x.proj.sched ? `근무표 ${x.proj.sched}일` : ''}${x.proj.avg ? `${x.proj.sched ? ' · ' : ''}평균 ${x.proj.avg}일` : ''}` : '–'}</td><td class="num">${amt != null ? fw(amt) : '–'}</td></tr>`; }); }).join('') : '';
+      return `<tr><th scope="row">${esc(x.name)}<small>${esc(x.grade)}${x.disp ? ` · <b class="gm-disp">파견 · 우리 매장 ${x.here}일</b>` : ''}${x.note ? ' · ' + esc(x.note) : ''}</small></th><td class="num">${esc(x.so)}h</td><td class="num">${x.baseDays}</td><td class="num">${x.juhu}</td><td class="num">${x.ot.toFixed(1)}</td><td class="num">${x.nt.toFixed(1)}</td><td class="num">${x.hyuH.toFixed(1)}</td><td>${x.proj ? `${x.proj.sched ? `근무표 ${x.proj.sched}일` : ''}${x.proj.avg ? `${x.proj.sched ? ' · ' : ''}평균 ${x.proj.avg}일` : ''}` : '–'}</td><td class="num">${amt != null ? fw(amt) : '–'}</td></tr>`; }); }).join('') : '';
     const checks = ['h', 's'].flatMap(t => { const f = Labor.file(`${t}-${m}`); return f ? f.checks.map(x => Object.assign({t}, x)) : []; });
     return `<section class="card gm-lab" aria-labelledby="gm-lt"><div class="ch"><h2 id="gm-lt">인건비 · ${mm}월 손익분 근태</h2><span class="note">시급제 ${pmm}/11~${mm}/10 · 연봉제 ${pmm}/1~${pmm}/${pld}(수당, 기본급은 고정) 근태실적을 넣으면 급료및수당이 자동 계산돼요</span></div>
       <ul class="gm-lf">${fl('h')}${fl('s')}</ul>
